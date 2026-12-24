@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E63E9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LYRA">
+  <title>LYRA · ผู้ช่วยส่วนตัว</title>
+  <style>
+/* LYRA preview: blue-and-white, mobile first. Breakpoint 900px: sidebar on wider screens. */
+:root {
+  --blue: #1E63E9;
+  --blue-deep: #0B3D91;
+  --blue-soft: #EAF2FF;
+  --blue-line: #DCE7FA;
+  --ink: #0F2A4A;
+  --muted: #5B6F8A;
+  --bg: #F3F7FE;
+  --card: #FFFFFF;
+  --ok: #137A4A; --ok-bg: #E4F7EC;
+  --warn: #9A5B00; --warn-bg: #FFF1D6;
+  --gray: #4F5F74; --gray-bg: #EEF2F7;
+  --danger: #C2352B;
+  --radius: 20px;
+  --shadow: 0 8px 28px rgba(30, 99, 233, .08);
+  --font: "Thonburi", "Loma", "Sarabun", "Noto Sans Thai", "Tahoma", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; font-size: 16px; line-height: 1.55; }
+h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: 0; }
+h1 { font-size: 26px; color: var(--blue-deep); }
+h2 { font-size: 22px; color: var(--blue-deep); }
+h3 { font-size: 17px; color: var(--ink); }
+p { margin: 0; }
+a { color: var(--blue); text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.eyebrow { color: var(--muted); font-size: 14px; margin-bottom: 4px; }
+
+/* ---------- layout ---------- */
+.app { min-height: 100vh; }
+.shell { min-width: 0; }
+.main { padding: 16px 16px 120px; max-width: 1140px; margin: 0 auto; width: 100%; min-width: 0; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 18px; flex-wrap: wrap; }
+.topbar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; background: rgba(243,247,254,.92);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--blue-line);
+}
+.topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar-title h2 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand-mini { font-weight: 800; color: var(--blue); letter-spacing: .08em; font-size: 14px; }
+
+.sidebar { display: none; }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: #fff; border-top: 1px solid var(--blue-line); padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 6px);
+}
+.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: var(--muted); font-size: 11.5px; border-radius: 14px; }
+.tabbar a.active { color: var(--blue); background: var(--blue-soft); font-weight: 700; }
+
+@media (min-width: 900px) {
+  .app { display: grid; grid-template-columns: 248px 1fr; }
+  .sidebar {
+    display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; padding: 22px 16px;
+    background: #fff; border-right: 1px solid var(--blue-line);
+  }
+  .tabbar { display: none; }
+  .topbar { display: none; }
+  .main { padding: 28px 32px 48px; }
+  .shell { display: flex; flex-direction: column; }
+  .shell > #banner { order: -1; }
+}
+.brand { display: flex; align-items: center; gap: 12px; padding: 4px 6px; }
+.brand strong { display: block; color: var(--blue-deep); font-size: 18px; letter-spacing: .06em; }
+.brand small { color: var(--muted); font-size: 12px; }
+.logo {
+  width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; font-weight: 800;
+  background: linear-gradient(135deg, #1E63E9, #5B9BFF); box-shadow: 0 6px 16px rgba(30,99,233,.3);
+}
+.side-nav { display: flex; flex-direction: column; gap: 4px; }
+.side-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; color: var(--muted); font-weight: 600; }
+.side-nav a:hover { background: #F3F7FE; color: var(--ink); }
+.side-nav a.active { background: var(--blue-soft); color: var(--blue); }
+.side-data { margin-top: 6px; }
+.side-data .seg { display: flex; width: 100%; }
+.side-data .seg button { flex: 1; }
+.side-foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 8px; }
+
+/* ---------- switch & banner ---------- */
+.seg { display: inline-flex; background: #E4EDFB; border-radius: 999px; padding: 3px; flex-shrink: 0; }
+.seg button { border: 0; background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.seg button.on { background: #fff; color: var(--blue); box-shadow: 0 2px 8px rgba(30,99,233,.15); }
+.banner {
+  margin: 12px 16px 0; padding: 12px 14px; border-radius: 16px; display: flex; gap: 10px; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; font-size: 14px;
+}
+.banner.demo { background: linear-gradient(90deg, #FFF6E0, #EAF2FF); border: 1px solid #F7DFA6; }
+.banner.mine { background: #EAF2FF; border: 1px solid var(--blue-line); color: var(--blue-deep); }
+.banner > div:first-child { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-tag { background: #FFB020; color: #3D2A00; font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+@media (min-width: 900px) { .banner { margin: 28px 32px 0; } .shell > #banner + .main { padding-top: 16px; } }
+
+/* ---------- cards & buttons ---------- */
+.card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--blue-line); box-shadow: var(--shadow); padding: 18px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 14px;
+  background: var(--blue); color: #fff; padding: 11px 18px; font-weight: 700; text-decoration: none; min-height: 44px;
+  box-shadow: 0 6px 16px rgba(30,99,233,.25); transition: transform .08s, background .2s;
+}
+.btn:hover { background: #1755C9; }
+.btn:active { transform: scale(.98); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn-sm { min-height: 34px; padding: 6px 12px; font-size: 14px; border-radius: 12px; box-shadow: none; }
+.btn-ghost { background: #fff; color: var(--blue); border: 1px solid var(--blue-line); box-shadow: none; }
+.btn-ghost:hover { background: var(--blue-soft); }
+.btn-danger { background: var(--danger); box-shadow: none; }
+.btn.danger, .btn-ghost.danger { color: var(--danger); }
+.link { background: none; border: 0; color: var(--blue); padding: 4px 6px; font-weight: 600; font-size: 14px; display: inline-flex; gap: 5px; align-items: center; }
+.link.danger { color: var(--danger); }
+.btn svg, .link svg, .card-head svg { flex-shrink: 0; }
+.card-head svg { color: var(--blue); }
+.chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.chip-ok { background: var(--ok-bg); color: var(--ok); }
+.chip-warn { background: var(--warn-bg); color: var(--warn); }
+.chip-muted { background: var(--gray-bg); color: var(--gray); }
+.pill { display: inline-block; background: rgba(255,255,255,.2); padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.notice { margin-top: 10px; background: #FFF6E0; color: #7A4A00; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
+.footnote { margin-top: 12px; color: var(--muted); font-size: 12.5px; }
+.empty { text-align: center; padding: 36px 20px; background: #fff; border: 1px dashed #B7CDF3; border-radius: var(--radius); }
+.empty h3 { margin-bottom: 6px; color: var(--blue-deep); }
+.empty p { color: var(--muted); margin-bottom: 16px; }
+.error { border-color: #F3C5C1; background: #FFF6F5; }
+
+/* ---------- dashboard ---------- */
+.dash { display: grid; gap: 16px; }
+.hero {
+  background: linear-gradient(135deg, #1E63E9 0%, #3F8BFF 60%, #6BAEFF 100%); color: #fff; border: 0;
+  box-shadow: 0 14px 34px rgba(30,99,233,.3);
+}
+.hero-kicker { opacity: .85; font-size: 14px; }
+.hero h2 { color: #fff; font-size: 26px; margin: 4px 0 6px; }
+.hero-meta { opacity: .92; }
+.hero-foot { margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hero-link { color: #fff; font-weight: 700; }
+.prep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.prep-grid > div { background: var(--blue-soft); border-radius: 14px; padding: 12px; }
+.prep-grid span { display: block; color: var(--muted); font-size: 13px; }
+.prep-grid strong { font-size: 22px; color: var(--blue-deep); }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.row { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 12px; padding: 10px 6px; border-bottom: 1px solid #EEF3FC; }
+.row:last-child { border-bottom: 0; }
+.row-time { font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.row-main { display: flex; flex-direction: column; min-width: 0; }
+.row-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.now { background: var(--blue-soft); border-radius: 14px; border-bottom-color: transparent; }
+.row.done { opacity: .6; }
+.row-end { text-align: right; }
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat-row > div { background: var(--blue-soft); border-radius: 14px; padding: 12px; }
+.stat-row span { display: block; color: var(--muted); font-size: 13px; }
+.stat-row strong { font-size: 26px; color: var(--blue-deep); }
+@media (min-width: 900px) {
+  .dash { grid-template-columns: 1.2fr 1fr; }
+  .dash > .hero { grid-column: 1 / -1; }
+}
+
+/* ---------- schedule ---------- */
+.day-tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+.day-tab {
+  border: 1px solid var(--blue-line); background: #fff; border-radius: 14px; padding: 10px 0; color: var(--muted);
+  font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.day-tab small { font-size: 11px; font-weight: 600; }
+.day-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: 0 6px 16px rgba(30,99,233,.25); }
+.week-board { display: grid; gap: 12px; }
+.day-col { background: transparent; }
+.day-col:not(.active) { display: none; }
+.day-col > header { display: none; }
+.empty-day { padding: 14px; text-align: center; border: 1px dashed var(--blue-line); border-radius: 16px; }
+.class-card {
+  background: #fff; border: 1px solid var(--blue-line); border-left: 4px solid var(--blue); border-radius: 16px;
+  padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 4px 14px rgba(30,99,233,.06);
+}
+.class-time { color: var(--blue); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.class-subject { font-weight: 700; margin-top: 2px; }
+.class-room { color: var(--muted); font-size: 13px; }
+.class-actions { display: flex; gap: 2px; margin-top: 6px; flex-wrap: wrap; }
+.class-actions .link { padding: 4px 6px; }
+@media (min-width: 1180px) {
+  .day-tabs { display: none; }
+  .week-board { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .day-col { display: block; background: #fff; border: 1px solid var(--blue-line); border-radius: var(--radius); padding: 10px; min-height: 260px; box-shadow: var(--shadow); min-width: 0; }
+  .day-col:not(.active) { display: block; }
+  .day-col > header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #EEF3FC; gap: 4px; }
+  .day-col > header h3 { color: var(--blue-deep); font-size: 15px; }
+  .class-card { padding: 10px; }
+  .class-subject { font-size: 15px; overflow-wrap: anywhere; }
+  .class-actions .lbl { display: none; }
+}
+
+/* Tablet (700-899px): all days visible as a flowing grid, no horizontal scrolling */
+@media (min-width: 700px) and (max-width: 899px) {
+  .day-tabs { display: none; }
+  .week-board { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .day-col { display: block; background: #fff; border: 1px solid var(--blue-line); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); }
+  .day-col:not(.active) { display: block; }
+  .day-col > header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #EEF3FC; }
+  .day-col > header h3 { color: var(--blue-deep); }
+}
+
+/* ---------- forms & modal ---------- */
+.form { display: grid; gap: 14px; }
+.form label, .stepper-field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; color: var(--ink); }
+.form input, .form select, .routine-form input[type=time], .chat-input input {
+  border: 1px solid #C9D9F3; border-radius: 14px; padding: 11px 13px; background: #fff; font-size: 16px; min-height: 46px; width: 100%;
+}
+.form input:focus, .form select:focus, .routine-form input:focus, .chat-input input:focus { outline: 3px solid rgba(30,99,233,.2); border-color: var(--blue); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-error { color: var(--danger); font-size: 14px; min-height: 0; }
+.form-error:empty { display: none; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(8,28,60,.38); display: grid; place-items: end center; z-index: 50; padding: 12px; animation: fade .15s ease; }
+.modal { background: #fff; width: 100%; max-width: 440px; border-radius: 24px; padding: 22px; box-shadow: 0 20px 60px rgba(8,28,60,.3); max-height: 90vh; overflow: auto; animation: rise .2s ease; }
+.modal p { color: var(--muted); margin: 8px 0 18px; }
+@media (min-width: 700px) { .modal-overlay { place-items: center; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } }
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); transform: translate(-50%, 16px); opacity: 0;
+  background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 14px; font-size: 14px; z-index: 60; pointer-events: none;
+  transition: .2s; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.2);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 900px) { .toast { bottom: 28px; } }
+
+/* ---------- routine ---------- */
+.routine-layout { display: grid; gap: 16px; }
+.routine-form { display: grid; gap: 14px; align-content: start; }
+.stepper-field span { display: block; }
+.stepper-field small { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.stepper { display: grid; grid-template-columns: 44px 1fr 44px auto; align-items: center; gap: 6px; margin-top: 4px; }
+.stepper button { height: 44px; border: 1px solid var(--blue-line); background: var(--blue-soft); color: var(--blue); border-radius: 12px; font-size: 20px; font-weight: 700; }
+.stepper input { text-align: center; border: 1px solid #C9D9F3; border-radius: 12px; height: 44px; font-size: 17px; font-weight: 700; width: 100%; min-width: 0; }
+.stepper em { font-style: normal; color: var(--muted); font-size: 14px; padding-left: 4px; }
+.routine-preview { min-height: 200px; }
+.timeline { list-style: none; margin: 14px 0 0; padding: 0; position: relative; }
+.timeline li { display: grid; grid-template-columns: 62px 1fr; gap: 12px; padding: 10px 0; position: relative; }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; left: 68px; top: 34px; bottom: -4px; width: 2px; background: var(--blue-line); }
+.timeline time { font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; }
+.timeline li:nth-child(5), .timeline li:nth-child(7) { background: var(--blue-soft); border-radius: 14px; padding-left: 10px; }
+@media (min-width: 900px) { .routine-layout { grid-template-columns: 380px 1fr; align-items: start; } }
+
+/* ---------- assistant ---------- */
+.chat { display: flex; flex-direction: column; padding: 0; overflow: hidden; height: max(340px, calc(100vh - 430px)); height: max(340px, calc(100dvh - 430px)); }
+.chat-log { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(#F7FAFF, #fff); }
+.bubble { max-width: 86%; }
+.bubble p { white-space: pre-line; padding: 11px 14px; border-radius: 18px; font-size: 15px; line-height: 1.6; }
+.bubble.bot { align-self: flex-start; }
+.bubble.bot p { background: #fff; border: 1px solid var(--blue-line); border-bottom-left-radius: 6px; box-shadow: 0 2px 8px rgba(30,99,233,.05); }
+.bubble.user { align-self: flex-end; }
+.bubble.user p { background: var(--blue); color: #fff; border-bottom-right-radius: 6px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px; border-top: 1px solid #EEF3FC; scrollbar-width: none; }
+.chip-btn { flex-shrink: 0; border: 1px solid var(--blue-line); background: var(--blue-soft); color: var(--blue); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; font-weight: 600; }
+.chat-input { display: flex; gap: 8px; padding: 12px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); border-top: 1px solid #EEF3FC; }
+.chat-input input { flex: 1; }
+.chat-input .btn { width: 50px; padding: 0; min-height: 46px; border-radius: 14px; }
+
+/* ---------- progress ---------- */
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+.kpi span { color: var(--muted); font-size: 13px; display: block; }
+.kpi strong { font-size: 30px; color: var(--blue-deep); display: block; margin-top: 4px; }
+.progress-grid { display: grid; gap: 16px; }
+.bar-row { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 14px; }
+.bar-label { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bar { height: 10px; background: #E4EDFB; border-radius: 999px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: linear-gradient(90deg, #1E63E9, #5B9BFF); border-radius: 999px; }
+.bar.alt span { background: linear-gradient(90deg, #0B3D91, #3F8BFF); }
+.bar-row em { font-style: normal; font-weight: 700; color: var(--blue); font-size: 13px; }
+@media (min-width: 700px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 900px) {
+  .progress-grid { grid-template-columns: 1fr 1fr; }
+  .progress-grid .history { grid-column: 1 / -1; }
+}
+
+@media (min-width: 900px) { .chat { height: min(68vh, 640px); } }
+
+.banner.warn { background: #FFF1F0; border: 1px solid #F5C2BD; color: #7A2A22; }
+
+/* In-app reminder alerts */
+.alerts { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 70px); z-index: 80; display: grid; gap: 10px; max-width: 520px; margin: 0 auto; pointer-events: none; }
+.alerts:empty { display: none; }
+.alert { pointer-events: auto; display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1px solid var(--blue-line); border-left: 5px solid var(--blue); border-radius: 16px; box-shadow: 0 16px 40px rgba(8,28,60,.22); padding: 12px 12px 12px 14px; animation: rise .2s ease; }
+.alert strong { color: var(--blue-deep); }
+.alert p { margin: 2px 0 0; font-size: 14.5px; color: var(--ink); }
+.alert-close { border: 0; background: var(--blue-soft); color: var(--blue); width: 32px; height: 32px; border-radius: 10px; font-size: 20px; line-height: 1; flex-shrink: 0; }
+@media (min-width: 900px) { .alerts { left: auto; right: 24px; top: 24px; margin: 0; } }
+.notify-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid #EEF3FC; }
+
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="shell">
+      <header class="topbar" id="topbar"></header>
+      <div id="banner"></div>
+      <div id="alerts" class="alerts" aria-live="assertive"></div>
+      <main class="main" id="main" aria-live="polite"></main>
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="เมนูหลัก"></nav>
+  </div>
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+(()=>{var $e=Object.defineProperty;var H=(t,e)=>{for(var s in e)$e(t,s,{get:e[s],enumerable:!0})};var Se="lyra-local";var W=["schedules","attendance","routine","settings"],ke=t=>new Promise((e,s)=>{t.onsuccess=()=>e(t.result),t.onerror=()=>s(t.error)}),Q=t=>new Promise((e,s)=>{t.oncomplete=()=>e(),t.onerror=()=>s(t.error),t.onabort=()=>s(t.error??new Error("transaction aborted"))});function Ae(t,e){return new Promise((s,n)=>{let a=t.open(e,1);a.onupgradeneeded=()=>{for(let r of W)a.result.objectStoreNames.contains(r)||a.result.createObjectStore(r,{keyPath:"id"})},a.onsuccess=()=>{a.result.onversionchange=()=>a.result.close(),s(a.result)},a.onerror=()=>n(a.error),a.onblocked=()=>n(new Error("LYRA data is open in another tab; close it and retry"))})}async function jt(t=globalThis.indexedDB,e=Se){if(!t)throw new Error("IndexedDB is not available in this browser");let s=await Ae(t,e),n=async a=>{let r=s.transaction(W,"readwrite");for(let o of W)r.objectStore(o).clear();for(let o of a.schedules??[])r.objectStore("schedules").put(o);for(let o of a.attendance??[])r.objectStore("attendance").put(o);a.routine&&r.objectStore("routine").put(a.routine),a.settings&&r.objectStore("settings").put(a.settings),await Q(r)};return{async readAll(){let a=s.transaction(W,"readonly"),[r,o,i,l]=await Promise.all(W.map(c=>ke(a.objectStore(c).getAll())));return await Q(a),{schedules:r,attendance:o,routine:i[0]??null,settings:l[0]??null}},async put(a,r){let o=s.transaction([a],"readwrite");o.objectStore(a).put(r),await Q(o)},async remove(a,r){let o=s.transaction([a],"readwrite");o.objectStore(a).delete(r),await Q(o)},replaceAll:n,clear:()=>n({})}}var S=Object.freeze({subject:100,location:100,routineMinutes:600,id:64,backupChars:5e6}),Et=Object.freeze(["on_time","late","not_confirmed"]),Dt=Object.freeze(["th","en"]),xe=Object.freeze(["shower","dress","breakfast","travel","buffer"]),Y=Object.freeze({language:"th",notifications:Object.freeze({inApp:!0,browser:!1}),onboardingDone:!1}),Te=/^([01]\d|2[0-3]):([0-5]\d)$/,je=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;function g(t){let e=typeof t=="string"?Te.exec(t):null;return e?Number(e[1])*60+Number(e[2]):null}var P=t=>t!==null&&typeof t=="object"&&!Array.isArray(t),j=(t,e)=>e.length?{ok:!1,value:null,errors:e}:{ok:!0,value:t,errors:[]};function _t(t,e,s){return(typeof t!="string"||t.length<1||t.length>S.id)&&s.push({path:e,message:`must be text of 1-${S.id} characters`}),typeof t=="string"&&t.length>=1&&t.length<=S.id?t:null}function ft(t,e,s,n,{required:a=!0}={}){if(t==null||t==="")return a&&n.push({path:e,message:"is required"}),null;if(typeof t!="string")return n.push({path:e,message:"must be text"}),null;let r=t.trim();return r?r.length>s?(n.push({path:e,message:`must be at most ${s} characters`}),null):r:(a&&n.push({path:e,message:"is required"}),null)}function ht(t,e,s){return g(t)===null?(s.push({path:e,message:"must be a time like 08:00"}),null):t}function It(t,e,s,n,a){return!Number.isInteger(t)||t<s||t>n?(a.push({path:e,message:`must be a whole number from ${s} to ${n}`}),null):t}function Ee(t){let e=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);if(!e)return!1;let[s,n,a]=[Number(e[1]),Number(e[2]),Number(e[3])],r=new Date(Date.UTC(s,n-1,a));return r.getUTCFullYear()===s&&r.getUTCMonth()===n-1&&r.getUTCDate()===a}function Mt(t,e,s){return typeof t!="string"||!je.test(t)||Number.isNaN(Date.parse(t))||!Ee(t)?(s.push({path:e,message:"must be an ISO date-time"}),null):t}function tt(t){if(!P(t))return j(null,[{path:"",message:"must be an object"}]);let e=[],s=It(t.weekday,"weekday",0,6,e),n=ht(t.start,"start",e),a=ht(t.end,"end",e);n&&a&&g(a)<=g(n)&&e.push({path:"end",message:"must be after start"});let r=ft(t.subject,"subject",S.subject,e),o=ft(t.location,"location",S.location,e,{required:!1});return j({weekday:s,start:n,end:a,subject:r,location:o},e)}function et(t){if(!P(t))return j(null,[{path:"",message:"must be an object"}]);let e=[],s={};for(let a of xe)s[a]=It(t[a],a,0,S.routineMinutes,e);let n=t.preferredWake;return s.preferredWake=n==null||n===""?null:ht(n,"preferredWake",e),j(s,e)}function st(t){if(!P(t))return j(null,[{path:"",message:"must be an object"}]);let e=[],s=Dt.includes(t.language)?t.language:null;s||e.push({path:"language",message:`must be one of ${Dt.join(", ")}`});let n=t.notifications;return(!P(n)||typeof n.inApp!="boolean"||typeof n.browser!="boolean")&&e.push({path:"notifications",message:"must have boolean inApp and browser"}),typeof t.onboardingDone!="boolean"&&e.push({path:"onboardingDone",message:"must be a boolean"}),j({language:s,notifications:{inApp:n?.inApp,browser:n?.browser},onboardingDone:t.onboardingDone},e)}function at(t){if(!P(t))return j(null,[{path:"",message:"must be an object"}]);let e=[],s=_t(t.id,"id",e),n=t.scheduleId===void 0||t.scheduleId===null?null:_t(t.scheduleId,"scheduleId",e),a=ft(t.subject,"subject",S.subject,e),r=Mt(t.classAt,"classAt",e),o=t.confirmedAt===void 0||t.confirmedAt===null?null:Mt(t.confirmedAt,"confirmedAt",e);return Et.includes(t.status)||e.push({path:"status",message:`must be one of ${Et.join(", ")}`}),j({id:s,scheduleId:n,subject:a,classAt:r,confirmedAt:o,status:t.status},e)}function nt(t,e){let s=g(e.start),n=g(e.end);return t.find(a=>a.id!==e.id&&a.weekday===e.weekday&&g(a.start)<n&&s<g(a.end))??null}var Lt="lyra",Ot=1,Nt=t=>t!==null&&typeof t=="object"&&!Array.isArray(t),I=t=>({ok:!1,data:null,errors:t});function Ct(t,e=new Date){let s=structuredClone(t),{id:n,...a}=s.routine??{},{id:r,...o}=s.settings??{};return{app:Lt,format:Ot,exportedAt:e.toISOString(),data:{schedules:s.schedules,attendance:s.attendance,routine:s.routine?a:null,settings:s.settings?o:null}}}function Rt(t){if(typeof t!="string")return I([{path:"",message:"backup must be text"}]);if(t.length>S.backupChars)return I([{path:"",message:"file is too large to import"}]);let e;try{e=JSON.parse(t)}catch{return I([{path:"",message:"file is not valid JSON"}])}if(!Nt(e)||e.app!==Lt)return I([{path:"app",message:"this is not a LYRA backup"}]);if(e.format!==Ot)return I([{path:"format",message:`unsupported backup version ${JSON.stringify(e.format)}`}]);if(!Nt(e.data))return I([{path:"data",message:"missing data section"}]);let s=[],n=(i,l)=>i===void 0?[]:Array.isArray(i)?i:(s.push({path:l,message:"must be a list"}),[]),a={schedules:[],attendance:[],routine:null,settings:structuredClone(Y)},r=new Set;n(e.data.schedules,"schedules").forEach((i,l)=>{let c=`schedules[${l}].`,d=tt(i);if(!d.ok)return s.push(...d.errors.map(Z=>({...Z,path:c+Z.path})));let p=i.id;if(typeof p!="string"||!p||p.length>S.id)return s.push({path:c+"id",message:"must be text"});if(r.has(p))return s.push({path:c+"id",message:"duplicate id"});r.add(p);let f={id:p,...d.value},T=nt(a.schedules,f);if(T)return s.push({path:c+"start",message:`overlaps ${T.subject}`});a.schedules.push(f)});let o=new Set;if(n(e.data.attendance,"attendance").forEach((i,l)=>{let c=`attendance[${l}].`,d=at(i);if(!d.ok)return s.push(...d.errors.map(p=>({...p,path:c+p.path})));if(o.has(d.value.id))return s.push({path:c+"id",message:"duplicate id"});o.add(d.value.id),a.attendance.push(d.value)}),e.data.routine!==void 0&&e.data.routine!==null){let i=et(e.data.routine);i.ok?a.routine=i.value:s.push(...i.errors.map(l=>({...l,path:"routine."+l.path})))}if(e.data.settings!==void 0&&e.data.settings!==null){let i=st(e.data.settings);i.ok?a.settings=i.value:s.push(...i.errors.map(l=>({...l,path:"settings."+l.path})))}return s.length?I(s):{ok:!0,data:a,errors:[]}}var E=class extends Error{constructor(e){super("validation failed: "+e.map(s=>`${s.path||"record"} ${s.message}`).join("; ")),this.name="ValidationError",this.errors=e}},ot=class extends Error{constructor(e){super(`${e} not found`),this.name="NotFoundError"}},rt="default";function Bt(){let t=globalThis.crypto;if(t?.randomUUID)return t.randomUUID();let e=t.getRandomValues(new Uint8Array(16));e[6]=e[6]&15|64,e[8]=e[8]&63|128;let s=[...e].map(n=>n.toString(16).padStart(2,"0")).join("");return`${s.slice(0,8)}-${s.slice(8,12)}-${s.slice(12,16)}-${s.slice(16,20)}-${s.slice(20)}`}var F=({id:t,...e}={})=>e,De=(t,e)=>t.weekday-e.weekday||g(t.start)-g(e.start),_e=(t,e)=>t.classAt<e.classAt?1:t.classAt>e.classAt?-1:0;function qt(t,{now:e=()=>new Date}={}){let s=()=>e().toISOString();async function n(){let a=await t.readAll();return{schedules:a.schedules,attendance:a.attendance,routine:a.routine?F(a.routine):null,settings:a.settings?F(a.settings):null}}return{async listSchedules(){let{schedules:a}=await t.readAll();return[...a].sort(De)},async saveSchedule(a,r=null){let o=tt(a);if(!o.ok)throw new E(o.errors);let{schedules:i}=await t.readAll();if(r!==null&&!i.some(d=>d.id===r))throw new ot("class");let l={id:r??Bt(),...o.value,updatedAt:s()},c=nt(i,l);if(c)throw new E([{path:"start",message:`overlaps ${c.subject} (${c.start}\u2013${c.end})`}]);return await t.put("schedules",l),l},async deleteSchedule(a){let{schedules:r}=await t.readAll();if(!r.some(o=>o.id===a))throw new ot("class");await t.remove("schedules",a)},async getRoutine(){let{routine:a}=await t.readAll();return a?F(a):null},async saveRoutine(a){let r=et(a);if(!r.ok)throw new E(r.errors);let o={id:rt,...r.value,updatedAt:s()};return await t.put("routine",o),F(o)},async getSettings(){let{settings:a}=await t.readAll(),r=a?F(a):{};return{...structuredClone(Y),...r,notifications:{...Y.notifications,...r.notifications}}},async saveSettings(a){let r=await this.getSettings(),o={...r,...a,notifications:{...r.notifications,...a.notifications??{}}},i=st(o);if(!i.ok)throw new E(i.errors);return await t.put("settings",{id:rt,...i.value}),i.value},async listAttendance(){let{attendance:a}=await t.readAll();return[...a].sort(_e)},async addAttendance(a){let r=at({...a,id:Bt()});if(!r.ok)throw new E(r.errors);return await t.put("attendance",r.value),r.value},async exportBackup(){return Ct(await n(),e())},async importBackup(a){let r=Rt(a);if(!r.ok)throw new E(r.errors);let o=r.data;return await t.replaceAll({schedules:o.schedules,attendance:o.attendance,routine:o.routine?{id:rt,...o.routine}:null,settings:{id:rt,...o.settings}}),{schedules:o.schedules.length,attendance:o.attendance.length,routine:o.routine!==null}},async resetAll(){await t.clear()}}}var O=t=>structuredClone(t),it=()=>({schedules:[],attendance:[],routine:null,settings:null});function Ut(t){let e=t?O({...it(),...t}):it();return{async readAll(){return O(e)},async put(s,n){if(s==="routine"||s==="settings"){e[s]=O(n);return}let a=e[s],r=a.findIndex(o=>o.id===n.id);r>=0?a[r]=O(n):a.push(O(n))},async remove(s,n){e[s]=e[s].filter(a=>a.id!==n)},async replaceAll(s){e=O({...it(),...s})},async clear(){e=it()}}}var Me=/^(\d{4})-(\d{2})-(\d{2})$/,Ie=/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/,Ne=["shower","dress","breakfast","travel","buffer"];function K(t,e){let s=Me.exec(t??""),n=Ie.exec(e??"");if(!s||!n)throw new Error(`invalid date or time: ${t} ${e}`);let[a,r,o]=[+s[1],+s[2],+s[3]],i=new Date(Date.UTC(a,r-1,o));if(i.getUTCFullYear()!==a||i.getUTCMonth()!==r-1||i.getUTCDate()!==o)throw new Error(`invalid calendar date: ${t}`);return new Date(Date.UTC(a,r-1,o,+n[1],+n[2],+(n[3]??0))-252e5)}var C=t=>new Date(t.getTime()+252e5).toISOString().slice(11,16),bt=t=>new Date(t.getTime()+252e5).toISOString().slice(0,10);function Ht(t,e,s){for(let c of Ne)if(!Number.isInteger(s?.[c])||s[c]<0||s[c]>600)throw new Error(`missing or invalid routine value: ${c}`);let n=[],a=K(t,e),r=new Date(a-s.buffer*6e4),o=new Date(r-s.travel*6e4),i=new Date(o-(s.shower+s.dress+s.breakfast)*6e4),l=i;if(s.preferredWake){let c=K(t,s.preferredWake);c<=i?l=c:n.push("preferred_wake_too_late")}return s.shower+s.dress+s.breakfast+s.travel>60&&n.push("long_preparation"),bt(l)!==t&&n.push("wake_on_previous_day"),{wake:l,leave:o,arrive:r,start:a,warnings:n}}function ct(t,e,s,n=new Date){if(!t)throw new Error("scheduleId is required");let a=K(e,s);return[["1h",60],["15m",15],["start",0]].map(([r,o])=>({kind:r,sendAt:new Date(a-o*6e4),dedupeKey:`${t}:${e}:${r}`})).filter(r=>r.sendAt>n)}var _s=7*36e5,D=["\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C","\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C","\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23","\u0E1E\u0E38\u0E18","\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35","\u0E28\u0E38\u0E01\u0E23\u0E4C","\u0E40\u0E2A\u0E32\u0E23\u0E4C"];var Le=["\u0E21\u0E01\u0E23\u0E32\u0E04\u0E21","\u0E01\u0E38\u0E21\u0E20\u0E32\u0E1E\u0E31\u0E19\u0E18\u0E4C","\u0E21\u0E35\u0E19\u0E32\u0E04\u0E21","\u0E40\u0E21\u0E29\u0E32\u0E22\u0E19","\u0E1E\u0E24\u0E29\u0E20\u0E32\u0E04\u0E21","\u0E21\u0E34\u0E16\u0E38\u0E19\u0E32\u0E22\u0E19","\u0E01\u0E23\u0E01\u0E0E\u0E32\u0E04\u0E21","\u0E2A\u0E34\u0E07\u0E2B\u0E32\u0E04\u0E21","\u0E01\u0E31\u0E19\u0E22\u0E32\u0E22\u0E19","\u0E15\u0E38\u0E25\u0E32\u0E04\u0E21","\u0E1E\u0E24\u0E28\u0E08\u0E34\u0E01\u0E32\u0E22\u0E19","\u0E18\u0E31\u0E19\u0E27\u0E32\u0E04\u0E21"],Wt=5,w=t=>{let[e,s,n]=t.split("-").map(Number);return new Date(Date.UTC(e,s-1,n)).getUTCDay()},G=(t,e)=>{let[s,n,a]=t.split("-").map(Number);return new Date(Date.UTC(s,n-1,a+e)).toISOString().slice(0,10)};function k(t){let[e,s,n]=t.split("-").map(Number);return`\u0E27\u0E31\u0E19${D[w(t)]}\u0E17\u0E35\u0E48 ${n} ${Le[s-1]} ${e+543}`}var gt=(t,e)=>K(t,e),b=t=>bt(t);function N(t,e){return t.filter(s=>s.weekday===e).sort((s,n)=>g(s.start)-g(n.start))}function A(t,e){let s=b(e);for(let n=0;n<=7;n++){let a=G(s,n);for(let r of N(t,w(a))){let o=gt(a,r.start);if(o>e)return{schedule:r,dateStr:a,start:o}}}return null}function lt(t,e){let s=b(e);return N(t,w(s)).map(n=>{let a=gt(s,n.start),r=gt(s,n.end),o=e>=r?"done":e>=a?"now":"upcoming";return{schedule:n,dateStr:s,start:a,end:r,state:o}})}function Pt(t,e){return e?(Date.parse(e)-Date.parse(t))/6e4<=Wt?"on_time":"late":"not_confirmed"}function R(t,e,s){if(!t)return null;try{let n=Ht(e,s,t);return{wake:C(n.wake),leave:C(n.leave),arrive:C(n.arrive),warnings:n.warnings}}catch{return null}}function Yt(t,e,s=3){let n=[],a=e;for(let r=0;r<s;r++){let o=A(t,a);if(!o)break;for(let i of ct(o.schedule.id,o.dateStr,o.schedule.start,e))n.push({...i,subject:o.schedule.subject,dateStr:o.dateStr,classStart:o.schedule.start});a=o.start}return n.sort((r,o)=>r.sendAt-o.sendAt).slice(0,6)}function B(t){var i;let e=t.length,s=l=>t.filter(c=>c.status===l).length,n=s("on_time"),a=s("late"),r=s("not_confirmed"),o={};for(let l of t){let c=o[i=l.subject]??(o[i]={subject:l.subject,total:0,onTime:0,late:0,notConfirmed:0});c.total++,l.status==="on_time"?c.onTime++:l.status==="late"?c.late++:c.notConfirmed++}return{total:e,onTime:n,late:a,notConfirmed:r,onTimeRate:e?Math.round(n/e*100):null,bySubject:Object.values(o).sort((l,c)=>c.total-l.total)}}function Ft(t){let e={},s=0;for(let n of t){let a=g(n.end)-g(n.start);s+=a,e[n.subject]=(e[n.subject]??0)+a}return{totalHours:Math.round(s/60*10)/10,perSubject:Object.entries(e).map(([n,a])=>({subject:n,hours:Math.round(a/60*10)/10})).sort((n,a)=>a.hours-n.hours)}}var Kt=[["\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22\u0E4C",0],["\u0E2D\u0E32\u0E17\u0E34\u0E15\u0E22",0],["\u0E2D\u0E32\u0E17\u0E34\u0E15",0],["\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C",1],["\u0E08\u0E31\u0E19\u0E17\u0E23",1],["\u0E2D\u0E31\u0E07\u0E04\u0E32\u0E23",2],["\u0E1E\u0E38\u0E18",3],["\u0E1E\u0E24\u0E2B\u0E31\u0E2A\u0E1A\u0E14\u0E35",4],["\u0E1E\u0E24\u0E2B\u0E31\u0E2A",4],["\u0E28\u0E38\u0E01\u0E23\u0E4C",5],["\u0E40\u0E2A\u0E32\u0E23\u0E4C",6]],Oe=/(\d{1,2})[:.]?(\d{2})?\s*(?:-|–|ถึง)\s*(\d{1,2})[:.]?(\d{2})?/,Gt=["\u0E09\u0E31\u0E19\u0E15\u0E2D\u0E1A\u0E44\u0E14\u0E49\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E15\u0E48\u0E2D\u0E44\u0E1B\u0E19\u0E35\u0E49\u0E04\u0E48\u0E30 (\u0E09\u0E31\u0E19\u0E17\u0E33\u0E07\u0E32\u0E19\u0E14\u0E49\u0E27\u0E22\u0E01\u0E0E\u0E17\u0E35\u0E48\u0E01\u0E33\u0E2B\u0E19\u0E14\u0E44\u0E27\u0E49 \u0E44\u0E21\u0E48\u0E43\u0E0A\u0E48 AI):",'\u2022 "\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E35\u0E40\u0E23\u0E35\u0E22\u0E19\u0E2D\u0E30\u0E44\u0E23\u0E1A\u0E49\u0E32\u0E07"','\u2022 "\u0E40\u0E23\u0E35\u0E22\u0E19\u0E16\u0E31\u0E14\u0E44\u0E1B\u0E04\u0E37\u0E2D\u0E2D\u0E30\u0E44\u0E23"','\u2022 "\u0E04\u0E27\u0E23\u0E15\u0E37\u0E48\u0E19\u0E01\u0E35\u0E48\u0E42\u0E21\u0E07" / "\u0E04\u0E27\u0E23\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19\u0E01\u0E35\u0E48\u0E42\u0E21\u0E07"','\u2022 "\u0E15\u0E32\u0E23\u0E32\u0E07\u0E17\u0E31\u0E49\u0E07\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C"','\u2022 "\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19"','\u2022 "\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32 \u0E01\u0E32\u0E23\u0E15\u0E25\u0E32\u0E14 \u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 13:00-16:00 \u0E2B\u0E49\u0E2D\u0E07 301"','\u2022 "\u0E15\u0E31\u0E49\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07 40 \u0E19\u0E32\u0E17\u0E35"'].join(`
+`);function zt(t,e){let s=Number(t),n=e===void 0?0:Number(e);return s>23||n>59?null:`${String(s).padStart(2,"0")}:${String(n).padStart(2,"0")}`}function Ce(t){let e=[],s=t.replace(/^เพิ่ม(วิชา|คลาส|ตาราง)\s*/,""),n=null;for(let[d,p]of Kt)if(s.includes(d)){n=p;break}let a=Oe.exec(s),r=a?zt(a[1],a[2]):null,o=a?zt(a[3],a[4]):null,i=/ห้อง\s*([^\s]+)/.exec(s)?.[1]??null,l=s,c=[...Kt.map(([d])=>s.indexOf(d)).filter(d=>d>=0),a?s.indexOf(a[0]):-1,s.indexOf("\u0E2B\u0E49\u0E2D\u0E07")].filter(d=>d>0);return c.length&&(l=s.slice(0,Math.min(...c))),l=l.replace(/วัน\s*$/,"").replace(/\s+/g," ").trim(),l||e.push("\u0E0A\u0E37\u0E48\u0E2D\u0E27\u0E34\u0E0A\u0E32"),n===null&&e.push("\u0E27\u0E31\u0E19"),(!a||!r||!o)&&e.push("\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19 (\u0E40\u0E0A\u0E48\u0E19 13:00-16:00)"),e.length?{ok:!1,missing:e}:{ok:!0,value:{subject:l,weekday:n,start:r,end:o,location:i}}}function Re(t){let e=/(\d{1,3})\s*นาที/.exec(t);return e?Number(e[1]):null}function Be(t){return`${t.subject} ${t.start}\u2013${t.end}${t.location?` \u0E2B\u0E49\u0E2D\u0E07 ${t.location}`:""}`}function Jt(t,e){let{now:s,schedules:n,routine:a,attendance:r,pending:o}=e,i=t.replace(/\s+/g," ").trim(),l=i.toLowerCase();if(o){if(/^(ใช่|ยืนยัน|ตกลง|ok|yes|โอเค)$/i.test(i))return{type:"apply",action:o};if(/^(ไม่|ยกเลิก|cancel|no)$/i.test(i))return{type:"reply",text:"\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01\u0E41\u0E25\u0E49\u0E27\u0E04\u0E48\u0E30 \u0E44\u0E21\u0E48\u0E21\u0E35\u0E01\u0E32\u0E23\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E41\u0E1B\u0E25\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25"}}if(/^(สวัสดี|หวัดดี|hi|hello)/i.test(l))return{type:"reply",text:"\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\u0E04\u0E48\u0E30 \u0E21\u0E35\u0E2D\u0E30\u0E44\u0E23\u0E43\u0E2B\u0E49\u0E44\u0E25\u0E23\u0E48\u0E32\u0E0A\u0E48\u0E27\u0E22\u0E44\u0E2B\u0E21\u0E04\u0E30"};if(/^เพิ่ม(วิชา|คลาส|ตาราง)/.test(i)){let c=Ce(i);if(!c.ok)return{type:"reply",text:`\u0E02\u0E2D\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E2D\u0E35\u0E01\u0E19\u0E34\u0E14\u0E19\u0E30\u0E04\u0E30 \u0E22\u0E31\u0E07\u0E02\u0E32\u0E14: ${c.missing.join(", ")}
+\u0E25\u0E2D\u0E07\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E43\u0E2B\u0E21\u0E48 \u0E40\u0E0A\u0E48\u0E19 "\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32 \u0E01\u0E32\u0E23\u0E15\u0E25\u0E32\u0E14 \u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 13:00-16:00 \u0E2B\u0E49\u0E2D\u0E07 301"`};let d=c.value;return{type:"confirm",text:`\u0E08\u0E30\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E15\u0E48\u0E2D\u0E44\u0E1B\u0E19\u0E35\u0E49\u0E43\u0E0A\u0E48\u0E44\u0E2B\u0E21\u0E04\u0E30
+${d.subject} \u0E17\u0E38\u0E01\u0E27\u0E31\u0E19${D[d.weekday]} ${d.start}\u2013${d.end}${d.location?` \u0E2B\u0E49\u0E2D\u0E07 ${d.location}`:""}
+\u0E1E\u0E34\u0E21\u0E1E\u0E4C "\u0E43\u0E0A\u0E48" \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 \u0E2B\u0E23\u0E37\u0E2D "\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01"`,action:{kind:"addClass",value:d}}}if(/เดินทาง/.test(i)){let c=Re(i);return c===null?{type:"reply",text:'\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E15\u0E31\u0E49\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07\u0E01\u0E35\u0E48\u0E19\u0E32\u0E17\u0E35\u0E04\u0E30 \u0E40\u0E0A\u0E48\u0E19 "\u0E15\u0E31\u0E49\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07 40 \u0E19\u0E32\u0E17\u0E35"'}:a?{type:"confirm",text:`\u0E08\u0E30\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07\u0E08\u0E32\u0E01 ${a.travel} \u0E19\u0E32\u0E17\u0E35 \u0E40\u0E1B\u0E47\u0E19 ${c} \u0E19\u0E32\u0E17\u0E35\u0E43\u0E0A\u0E48\u0E44\u0E2B\u0E21\u0E04\u0E30
+\u0E1E\u0E34\u0E21\u0E1E\u0E4C "\u0E43\u0E0A\u0E48" \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 \u0E2B\u0E23\u0E37\u0E2D "\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01"`,action:{kind:"setTravel",value:c}}:{type:"reply",text:'\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23\u0E04\u0E48\u0E30 \u0E44\u0E1B\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E17\u0E35\u0E48\u0E2B\u0E19\u0E49\u0E32 "\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23" \u0E01\u0E48\u0E2D\u0E19\u0E19\u0E30\u0E04\u0E30'}}if(/ช่วย|ทำอะไรได้|เมนู|help/i.test(l))return{type:"reply",text:Gt};if(/วันนี้/.test(i)&&/เรียน|ตาราง|คลาส|วิชา/.test(i)||/มีเรียนอะไร|เรียนอะไร/.test(i)&&!/ถัดไป/.test(i)){let c=lt(n,s);if(!c.length)return{type:"reply",text:`\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49${D[w(b(s))]}\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19\u0E04\u0E48\u0E30 \u0E1E\u0E31\u0E01\u0E1C\u0E48\u0E2D\u0E19\u0E44\u0E14\u0E49\u0E40\u0E25\u0E22`};let d=c.map(p=>`\u2022 ${p.schedule.start}\u2013${p.schedule.end} ${p.schedule.subject}${p.schedule.location?` (\u0E2B\u0E49\u0E2D\u0E07 ${p.schedule.location})`:""}${p.state==="done"?" \u2713":p.state==="now"?" (\u0E01\u0E33\u0E25\u0E31\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19)":""}`);return{type:"reply",text:`\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E35 ${c.length} \u0E27\u0E34\u0E0A\u0E32\u0E04\u0E48\u0E30
+${d.join(`
+`)}`}}if(/ถัดไป|คาบต่อไป|วิชาต่อไป|คลาสต่อไป|เรียนถัดไป/.test(i)){let c=A(n,s);if(!c)return{type:"reply",text:"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19\u0E17\u0E35\u0E48\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E30\u0E21\u0E32\u0E16\u0E36\u0E07\u0E04\u0E48\u0E30"};let d=c.dateStr===b(s)?"\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49":k(c.dateStr);return{type:"reply",text:`\u0E04\u0E32\u0E1A\u0E16\u0E31\u0E14\u0E44\u0E1B\u0E04\u0E37\u0E2D ${Be(c.schedule)}
+${d}`}}if(/ตื่น|ควรตื่น/.test(i)||/ออกจากบ้าน|ออกบ้าน|ออกเดินทาง|ควรออก/.test(i)){let c=A(n,s);if(!c)return{type:"reply",text:"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19\u0E17\u0E35\u0E48\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E30\u0E21\u0E32\u0E16\u0E36\u0E07\u0E04\u0E48\u0E30"};let d=R(a,c.dateStr,c.schedule.start);if(!d)return{type:"reply",text:'\u0E22\u0E31\u0E07\u0E04\u0E33\u0E19\u0E27\u0E13\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E04\u0E48\u0E30 \u0E44\u0E1B\u0E15\u0E31\u0E49\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E15\u0E31\u0E27\u0E17\u0E35\u0E48\u0E2B\u0E19\u0E49\u0E32 "\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23" \u0E01\u0E48\u0E2D\u0E19\u0E19\u0E30\u0E04\u0E30'};let p=d.warnings.includes("wake_on_previous_day")?`
+\u26A0\uFE0F \u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E2D\u0E22\u0E39\u0E48\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E17\u0E35\u0E48\u0E22\u0E07\u0E04\u0E37\u0E19\u0E02\u0E2D\u0E07\u0E27\u0E31\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32 \u0E25\u0E2D\u0E07\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19\u0E2D\u0E35\u0E01\u0E04\u0E23\u0E31\u0E49\u0E07\u0E19\u0E30\u0E04\u0E30`:"";return{type:"reply",text:`${/ออก/.test(i)?`\u0E04\u0E27\u0E23\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13 ${d.leave} \u0E19. \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E16\u0E36\u0E07\u0E21\u0E2B\u0E32\u0E27\u0E34\u0E17\u0E22\u0E32\u0E25\u0E31\u0E22\u0E23\u0E32\u0E27 ${d.arrive} \u0E19.`:`\u0E04\u0E27\u0E23\u0E15\u0E37\u0E48\u0E19\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13 ${d.wake} \u0E19. \u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A ${c.schedule.subject} \u0E40\u0E27\u0E25\u0E32 ${c.schedule.start}`}${p}`}}if(/สัปดาห์|ทั้งอาทิตย์|ทั้งสัปดาห์|ตลอดสัปดาห์/.test(i))return n.length?{type:"reply",text:`\u0E15\u0E32\u0E23\u0E32\u0E07\u0E17\u0E31\u0E49\u0E07\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C
+${[1,2,3,4,5,6,0].map(d=>{let p=N(n,d);return p.length?`${D[d]}: ${p.map(f=>`${f.start} ${f.subject}`).join(", ")}`:null}).filter(Boolean).join(`
+`)}`}:{type:"reply",text:'\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19\u0E04\u0E48\u0E30 \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E44\u0E14\u0E49\u0E17\u0E35\u0E48\u0E2B\u0E19\u0E49\u0E32 "\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19"'};if(/เข้าเรียน|สถิติ|ประวัติ|มาสาย|ตรงเวลา|เข้าชั้น/.test(i)){let c=B(r);return c.total?{type:"reply",text:`\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14 ${c.total} \u0E04\u0E23\u0E31\u0E49\u0E07
+\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32 ${c.onTime} \u2022 \u0E2A\u0E32\u0E22 ${c.late} \u2022 \u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19 ${c.notConfirmed}
+\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32 ${c.onTimeRate}%`}:{type:"reply",text:'\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19\u0E04\u0E48\u0E30 \u0E01\u0E14 "\u0E16\u0E36\u0E07\u0E41\u0E25\u0E49\u0E27" \u0E17\u0E35\u0E48\u0E2B\u0E19\u0E49\u0E32\u0E2B\u0E25\u0E31\u0E01\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E16\u0E36\u0E07\u0E2B\u0E49\u0E2D\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19'}}return{type:"reply",text:`\u0E02\u0E2D\u0E2D\u0E20\u0E31\u0E22\u0E04\u0E48\u0E30 \u0E44\u0E25\u0E23\u0E48\u0E32\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E40\u0E02\u0E49\u0E32\u0E43\u0E08\u0E04\u0E33\u0E2A\u0E31\u0E48\u0E07\u0E19\u0E35\u0E49
+
+${Gt}`}}var qe=3*6e4;function Ue(t,e,s=qe){let n=b(e),a=[];for(let r of[-1,0,1]){let o=G(n,r),i=w(o);for(let l of t)if(l.weekday===i)for(let c of ct(l.id,o,l.start,new Date(e.getTime()-s)))c.sendAt.getTime()<=e.getTime()&&a.push({key:c.dedupeKey,kind:c.kind,sendAt:c.sendAt,dateStr:o,subject:l.subject,start:l.start,location:l.location??null})}return a}function Vt(t){let e=t.location?` \u0E2B\u0E49\u0E2D\u0E07 ${t.location}`:"";switch(t.kind){case"1h":return{title:"\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E15\u0E31\u0E27\u0E44\u0E1B\u0E40\u0E23\u0E35\u0E22\u0E19",body:`\u0E2D\u0E35\u0E01 1 \u0E0A\u0E31\u0E48\u0E27\u0E42\u0E21\u0E07\u0E08\u0E30\u0E16\u0E36\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19 ${t.subject} (${t.start})${e} \u0E40\u0E23\u0E34\u0E48\u0E21\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E15\u0E31\u0E27\u0E44\u0E14\u0E49\u0E41\u0E25\u0E49\u0E27\u0E19\u0E30\u0E04\u0E30`};case"15m":return{title:"\u0E43\u0E01\u0E25\u0E49\u0E16\u0E36\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19\u0E41\u0E25\u0E49\u0E27",body:`\u0E2D\u0E35\u0E01 15 \u0E19\u0E32\u0E17\u0E35\u0E08\u0E30\u0E40\u0E23\u0E34\u0E48\u0E21 ${t.subject}${e} \u0E04\u0E38\u0E13\u0E2D\u0E2D\u0E01\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07\u0E2B\u0E23\u0E37\u0E2D\u0E22\u0E31\u0E07\u0E04\u0E30?`};default:return{title:"\u0E16\u0E36\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19\u0E41\u0E25\u0E49\u0E27",body:`${t.subject} \u0E40\u0E23\u0E34\u0E48\u0E21\u0E41\u0E25\u0E49\u0E27\u0E04\u0E48\u0E30 \u0E02\u0E2D\u0E43\u0E2B\u0E49\u0E40\u0E23\u0E35\u0E22\u0E19\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E21\u0E35\u0E04\u0E27\u0E32\u0E21\u0E2A\u0E38\u0E02\u0E19\u0E30\u0E04\u0E30`}}}function Xt({notify:t,load:e=()=>[],save:s=()=>{}}){let n=new Set(e());return{tick(a,r){let o=Ue(a,r).filter(i=>!n.has(i.key));for(let i of o)n.add(i.key),t(i);return o.length&&s([...n].slice(-500)),o},firedKeys:()=>[...n]}}var He=[{weekday:1,start:"08:00",end:"10:00",subject:"\u0E01\u0E32\u0E23\u0E15\u0E25\u0E32\u0E14\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E15\u0E49\u0E19",location:"301"},{weekday:1,start:"13:00",end:"16:00",subject:"\u0E01\u0E32\u0E23\u0E08\u0E31\u0E14\u0E01\u0E32\u0E23\u0E2D\u0E07\u0E04\u0E4C\u0E01\u0E23",location:"204"},{weekday:2,start:"09:00",end:"12:00",subject:"\u0E20\u0E32\u0E29\u0E32\u0E2D\u0E31\u0E07\u0E01\u0E24\u0E29\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E01\u0E32\u0E23\u0E2A\u0E37\u0E48\u0E2D\u0E2A\u0E32\u0E23",location:"112"},{weekday:2,start:"13:30",end:"15:30",subject:"\u0E01\u0E32\u0E23\u0E40\u0E07\u0E34\u0E19\u0E2A\u0E48\u0E27\u0E19\u0E1A\u0E38\u0E04\u0E04\u0E25",location:"207"},{weekday:3,start:"10:00",end:"12:00",subject:"\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08",location:"305"},{weekday:4,start:"08:30",end:"10:30",subject:"\u0E08\u0E23\u0E34\u0E22\u0E18\u0E23\u0E23\u0E21\u0E17\u0E32\u0E07\u0E18\u0E38\u0E23\u0E01\u0E34\u0E08",location:"210"},{weekday:4,start:"13:00",end:"15:00",subject:"\u0E23\u0E30\u0E1A\u0E1A\u0E2A\u0E32\u0E23\u0E2A\u0E19\u0E40\u0E17\u0E28",location:"LAB-2"},{weekday:5,start:"09:00",end:"11:00",subject:"\u0E01\u0E32\u0E23\u0E27\u0E34\u0E08\u0E31\u0E22\u0E01\u0E32\u0E23\u0E15\u0E25\u0E32\u0E14",location:"402"}],Zt=["on_time","on_time","late","on_time","on_time","not_confirmed","on_time","late","on_time"];function yt(t=new Date){let e=b(t),s=He.map((r,o)=>({id:`demo-class-${o+1}`,...r,updatedAt:t.toISOString()})),n=[],a=0;for(let r=1;r<=14;r++){let o=G(e,-r),i=w(o);for(let l of s.filter(c=>c.weekday===i)){let c=Zt[a++%Zt.length],d=`${o}T${l.start}:00+07:00`,p=c==="on_time"?2:c==="late"?12:null,f=p===null?null:new Date(Date.parse(d)+p*6e4).toISOString();n.push({id:`demo-att-${o}-${l.id}`,scheduleId:l.id,subject:l.subject,classAt:d,confirmedAt:f,status:c})}}return{app:"lyra",format:1,exportedAt:t.toISOString(),data:{schedules:s,attendance:n,routine:{shower:20,dress:15,breakfast:15,travel:35,buffer:10,preferredWake:null},settings:{language:"th",notifications:{inApp:!0,browser:!1},onboardingDone:!0}}}}var u=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]);var y=t=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`,v={dashboard:y('<rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>'),schedule:y('<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>'),routine:y('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),assistant:y('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),progress:y('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),plus:y('<path d="M12 5v14M5 12h14"/>'),check:y('<path d="M20 6 9 17l-5-5"/>'),edit:y('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),trash:y('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),pin:y('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),send:y('<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'),bell:y('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>')},Qt;function $(t){let e=document.getElementById("toast");e.textContent=t,e.classList.add("show"),clearTimeout(Qt),Qt=setTimeout(()=>e.classList.remove("show"),2600)}var te=()=>!!document.querySelector(".modal-overlay");function z(t,e){let s=document.getElementById("modal-root");s.innerHTML=`<div class="modal-overlay" role="dialog" aria-modal="true"><div class="modal">${t}</div></div>`;let n=s.querySelector(".modal-overlay"),a=()=>{s.innerHTML=""};n.addEventListener("click",o=>{o.target===n&&a()}),n.querySelectorAll("[data-close]").forEach(o=>o.addEventListener("click",a));let r=o=>{o.key==="Escape"&&(a(),document.removeEventListener("keydown",r))};return document.addEventListener("keydown",r),e?.(n.querySelector(".modal"),a),a}var We={subject:"\u0E0A\u0E37\u0E48\u0E2D\u0E27\u0E34\u0E0A\u0E32",weekday:"\u0E27\u0E31\u0E19",start:"\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E34\u0E48\u0E21",end:"\u0E40\u0E27\u0E25\u0E32\u0E08\u0E1A",location:"\u0E2B\u0E49\u0E2D\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19",shower:"\u0E2D\u0E32\u0E1A\u0E19\u0E49\u0E33",dress:"\u0E41\u0E15\u0E48\u0E07\u0E15\u0E31\u0E27",breakfast:"\u0E2D\u0E32\u0E2B\u0E32\u0E23\u0E40\u0E0A\u0E49\u0E32",travel:"\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07",buffer:"\u0E40\u0E1C\u0E37\u0E48\u0E2D\u0E40\u0E27\u0E25\u0E32",preferredWake:"\u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E17\u0E35\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23"};function L(t){return t?.errors?t.errors.map(e=>{let s=We[e.path]??"";return e.message.startsWith("overlaps")?`\u0E40\u0E27\u0E25\u0E32\u0E0B\u0E49\u0E2D\u0E19\u0E17\u0E31\u0E1A\u0E01\u0E31\u0E1A${e.message.slice(8)}`:e.message==="is required"?`\u0E01\u0E23\u0E38\u0E13\u0E32\u0E01\u0E23\u0E2D\u0E01${s}`:e.message.startsWith("must be a time")?`${s}\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07 (\u0E40\u0E0A\u0E48\u0E19 08:00)`:e.message==="must be after start"?"\u0E40\u0E27\u0E25\u0E32\u0E08\u0E1A\u0E15\u0E49\u0E2D\u0E07\u0E2B\u0E25\u0E31\u0E07\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E34\u0E48\u0E21":e.message.startsWith("must be at most")?`${s}\u0E22\u0E32\u0E27\u0E40\u0E01\u0E34\u0E19\u0E44\u0E1B`:e.message.startsWith("must be a whole number")?`${s}\u0E15\u0E49\u0E2D\u0E07\u0E40\u0E1B\u0E47\u0E19\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02 0\u2013600 \u0E19\u0E32\u0E17\u0E35`:`${s} ${e.message}`.trim()}).join(" \xB7 "):"\u0E40\u0E01\u0E34\u0E14\u0E02\u0E49\u0E2D\u0E1C\u0E34\u0E14\u0E1E\u0E25\u0E32\u0E14 \u0E25\u0E2D\u0E07\u0E43\u0E2B\u0E21\u0E48\u0E2D\u0E35\u0E01\u0E04\u0E23\u0E31\u0E49\u0E07"}var wt={};H(wt,{bind:()=>Ke,render:()=>Fe});var se={"1h":"1 \u0E0A\u0E31\u0E48\u0E27\u0E42\u0E21\u0E07\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E23\u0E35\u0E22\u0E19","15m":"15 \u0E19\u0E32\u0E17\u0E35\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E23\u0E35\u0E22\u0E19",start:"\u0E40\u0E23\u0E34\u0E48\u0E21\u0E40\u0E23\u0E35\u0E22\u0E19"},ee={on_time:{label:"\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32",cls:"chip-ok"},late:{label:"\u0E21\u0E32\u0E2A\u0E32\u0E22",cls:"chip-warn"},not_confirmed:{label:"\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19",cls:"chip-muted"}},dt={long_preparation:"\u0E40\u0E27\u0E25\u0E32\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E15\u0E31\u0E27\u0E41\u0E25\u0E30\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07\u0E23\u0E27\u0E21\u0E01\u0E31\u0E19\u0E40\u0E01\u0E34\u0E19 1 \u0E0A\u0E31\u0E48\u0E27\u0E42\u0E21\u0E07 \u0E42\u0E1B\u0E23\u0E14\u0E40\u0E1C\u0E37\u0E48\u0E2D\u0E40\u0E27\u0E25\u0E32\u0E43\u0E2B\u0E49\u0E1E\u0E2D",preferred_wake_too_late:"\u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E17\u0E35\u0E48\u0E15\u0E31\u0E49\u0E07\u0E44\u0E27\u0E49\u0E0A\u0E49\u0E32\u0E40\u0E01\u0E34\u0E19\u0E44\u0E1B \u0E23\u0E30\u0E1A\u0E1A\u0E08\u0E36\u0E07\u0E43\u0E0A\u0E49\u0E40\u0E27\u0E25\u0E32\u0E17\u0E35\u0E48\u0E40\u0E2B\u0E21\u0E32\u0E30\u0E2A\u0E21\u0E41\u0E17\u0E19",wake_on_previous_day:"\u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E2D\u0E22\u0E39\u0E48\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E17\u0E35\u0E48\u0E22\u0E07\u0E04\u0E37\u0E19\u0E02\u0E2D\u0E07\u0E27\u0E31\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32 \u0E42\u0E1B\u0E23\u0E14\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19"},ut=t=>{let[e,s]=t.split(":").map(Number);return e*60+s},Pe=t=>{let e=(t%1440+1440)%1440;return`${String(Math.floor(e/60)).padStart(2,"0")}:${String(e%60).padStart(2,"0")}`},vt=(t,e)=>Pe(ut(t)+e),ae=(t,e)=>`${t}T${e}:00+07:00`;function ne(t){let e=(t.getUTCHours()+7)%24;return e<12?"\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\u0E15\u0E2D\u0E19\u0E40\u0E0A\u0E49\u0E32":e<17?"\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\u0E15\u0E2D\u0E19\u0E1A\u0E48\u0E32\u0E22":"\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\u0E15\u0E2D\u0E19\u0E40\u0E22\u0E47\u0E19"}var pt=t=>{let e=ee[t]??ee.not_confirmed;return`<span class="chip ${e.cls}">${e.label}</span>`},_=(t,e,s="")=>`
+  <div class="empty">
+    <h3>${u(t)}</h3>
+    <p>${u(e)}</p>
+    ${s}
+  </div>`;var re=30;function Ye(){return typeof Notification>"u"?'<span class="muted small">\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A (\u0E1A\u0E19 iPhone/iPad \u0E43\u0E2B\u0E49\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E25\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E08\u0E2D\u0E42\u0E2E\u0E21\u0E01\u0E48\u0E2D\u0E19) \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E43\u0E19\u0E41\u0E2D\u0E1B\u0E22\u0E31\u0E07\u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E22\u0E39\u0E48</span>':Notification.permission==="granted"?'<span class="muted small">\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A\u0E40\u0E1B\u0E34\u0E14\u0E2D\u0E22\u0E39\u0E48</span>':Notification.permission==="denied"?'<span class="muted small">\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A\u0E16\u0E39\u0E01\u0E1B\u0E34\u0E14\u0E43\u0E19\u0E01\u0E32\u0E23\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E43\u0E19\u0E41\u0E2D\u0E1B\u0E22\u0E31\u0E07\u0E17\u0E33\u0E07\u0E32\u0E19\u0E2D\u0E22\u0E39\u0E48</span>':'<button class="btn btn-sm btn-ghost" data-notify>\u0E40\u0E1B\u0E34\u0E14\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A</button>'}function Fe({data:t,now:e}){let{schedules:s,routine:n,attendance:a}=t,r=b(e),o=`
+    <section class="page-head">
+      <div>
+        <p class="eyebrow">${u(k(r))}</p>
+        <h1>${ne(e)}</h1>
+      </div>
+    </section>`;if(!s.length)return o+_("\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19","\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E41\u0E23\u0E01\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13\u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E43\u0E2B\u0E49 LYRA \u0E04\u0E33\u0E19\u0E27\u0E13\u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E41\u0E25\u0E30\u0E40\u0E27\u0E25\u0E32\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19\u0E43\u0E2B\u0E49",'<a class="btn" href="#/schedule">\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32</a>');let i=A(s,e),l=i?R(n,i.dateStr,i.schedule.start):null,c=lt(s,e),d=Yt(s,e,3),p=B(a),f=s.length,T=i?Math.round((i.start-e)/6e4):0,Z=T>=60?`\u0E2D\u0E35\u0E01 ${Math.floor(T/60)} \u0E0A\u0E21. ${T%60} \u0E19\u0E32\u0E17\u0E35`:`\u0E2D\u0E35\u0E01 ${T} \u0E19\u0E32\u0E17\u0E35`,he=i?`
+    <article class="card hero">
+      <p class="hero-kicker">\u0E04\u0E32\u0E1A\u0E16\u0E31\u0E14\u0E44\u0E1B</p>
+      <h2>${u(i.schedule.subject)}</h2>
+      <p class="hero-meta">${u(i.schedule.start)}\u2013${u(i.schedule.end)}${i.schedule.location?` \xB7 \u0E2B\u0E49\u0E2D\u0E07 ${u(i.schedule.location)}`:""}</p>
+      <div class="hero-foot">
+        <span class="pill">${i.dateStr===r?Z:u(k(i.dateStr))}</span>
+        <a class="hero-link" href="#/schedule">\u0E14\u0E39\u0E15\u0E32\u0E23\u0E32\u0E07\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14 \u2192</a>
+      </div>
+    </article>`:`
+    <article class="card hero">
+      <p class="hero-kicker">\u0E04\u0E32\u0E1A\u0E16\u0E31\u0E14\u0E44\u0E1B</p>
+      <h2>\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19\u0E17\u0E35\u0E48\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E30\u0E21\u0E32\u0E16\u0E36\u0E07</h2>
+      <p class="hero-meta">\u0E43\u0E19 7 \u0E27\u0E31\u0E19\u0E02\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32</p>
+    </article>`,be=n?l?`<p class="muted">\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A ${u(i.schedule.subject)} \u0E40\u0E27\u0E25\u0E32 ${u(i.schedule.start)}</p>
+         <div class="prep-grid">
+           <div><span>\u0E04\u0E27\u0E23\u0E15\u0E37\u0E48\u0E19</span><strong>${l.wake}</strong></div>
+           <div><span>\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19</span><strong>${l.leave}</strong></div>
+           <div><span>\u0E16\u0E36\u0E07\u0E21\u0E2B\u0E32\u0E27\u0E34\u0E17\u0E22\u0E32\u0E25\u0E31\u0E22</span><strong>${l.arrive}</strong></div>
+           <div><span>\u0E40\u0E23\u0E34\u0E48\u0E21\u0E40\u0E23\u0E35\u0E22\u0E19</span><strong>${u(i.schedule.start)}</strong></div>
+         </div>
+         ${l.warnings.map(h=>`<p class="notice">${u(dt[h]??h)}</p>`).join("")}`:'<p class="muted">\u0E22\u0E31\u0E07\u0E04\u0E33\u0E19\u0E27\u0E13\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 \u0E25\u0E2D\u0E07\u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23\u0E2D\u0E35\u0E01\u0E04\u0E23\u0E31\u0E49\u0E07</p>':`<p class="muted">\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E40\u0E27\u0E25\u0E32\u0E2D\u0E32\u0E1A\u0E19\u0E49\u0E33 \u0E41\u0E15\u0E48\u0E07\u0E15\u0E31\u0E27 \u0E41\u0E25\u0E30\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07 \u0E40\u0E1E\u0E37\u0E48\u0E2D\u0E43\u0E2B\u0E49 LYRA \u0E04\u0E33\u0E19\u0E27\u0E13\u0E40\u0E27\u0E25\u0E32\u0E43\u0E2B\u0E49</p>
+       <a class="btn btn-ghost" href="#/routine">\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23</a>`,ge=c.length?c.map(h=>{let U=a.find(Tt=>Tt.scheduleId===h.schedule.id&&Tt.classAt.slice(0,10)===r),ve=e>=new Date(h.start.getTime()-re*6e4),we=U?pt(U.status):!U&&ve?`<button class="btn btn-sm" data-confirm="${u(h.schedule.id)}">${v.check} \u0E16\u0E36\u0E07\u0E41\u0E25\u0E49\u0E27</button>`:`<span class="muted small">\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E44\u0E14\u0E49 ${re} \u0E19\u0E32\u0E17\u0E35\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E23\u0E35\u0E22\u0E19</span>`;return`
+      <li class="row ${h.state}">
+        <div class="row-time">${u(h.schedule.start)}</div>
+        <div class="row-main">
+          <strong>${u(h.schedule.subject)}</strong>
+          <span class="muted small">${h.schedule.location?`\u0E2B\u0E49\u0E2D\u0E07 ${u(h.schedule.location)}`:"\u0E44\u0E21\u0E48\u0E23\u0E30\u0E1A\u0E38\u0E2B\u0E49\u0E2D\u0E07"}${h.state==="now"?" \xB7 \u0E01\u0E33\u0E25\u0E31\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19":""}</span>
+        </div>
+        <div class="row-end">${we}</div>
+      </li>`}).join(""):'<li class="muted">\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19</li>',ye=d.length?d.map(h=>{let U=h.dateStr===r?"":` \xB7 ${k(h.dateStr).replace("\u0E27\u0E31\u0E19","")}`;return`<li class="row"><div class="row-time">${C(h.sendAt)}</div>
+      <div class="row-main"><strong>${u(se[h.kind])}</strong>
+      <span class="muted small">${u(h.subject)}${U}</span></div></li>`}).join(""):'<li class="muted">\u0E44\u0E21\u0E48\u0E21\u0E35\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E01\u0E33\u0E25\u0E31\u0E07\u0E08\u0E30\u0E21\u0E32\u0E16\u0E36\u0E07</li>';return o+`
+    <div class="dash">
+      ${he}
+      <article class="card prep">
+        <div class="card-head"><h3>\u0E40\u0E27\u0E25\u0E32\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E15\u0E31\u0E27</h3></div>
+        ${be}
+      </article>
+      <article class="card today">
+        <div class="card-head"><h3>\u0E15\u0E32\u0E23\u0E32\u0E07\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49</h3><span class="muted small">${c.length} \u0E27\u0E34\u0E0A\u0E32</span></div>
+        <ul class="list">${ge}</ul>
+      </article>
+      <article class="card reminders">
+        <div class="card-head"><h3>\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19</h3>${v.bell}</div>
+        <ul class="list">${ye}</ul>
+        <div class="notify-row">${Ye()}</div>
+        <p class="footnote">LYRA \u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E44\u0E14\u0E49\u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E2B\u0E19\u0E49\u0E32\u0E19\u0E35\u0E49\u0E40\u0E1B\u0E34\u0E14\u0E2D\u0E22\u0E39\u0E48 \u0E40\u0E15\u0E37\u0E2D\u0E19 1 \u0E0A\u0E31\u0E48\u0E27\u0E42\u0E21\u0E07, 15 \u0E19\u0E32\u0E17\u0E35 \u0E41\u0E25\u0E30\u0E15\u0E2D\u0E19\u0E40\u0E23\u0E34\u0E48\u0E21\u0E40\u0E23\u0E35\u0E22\u0E19</p>
+      </article>
+      <article class="card stats">
+        <div class="card-head"><h3>\u0E20\u0E32\u0E1E\u0E23\u0E27\u0E21</h3></div>
+        <div class="stat-row">
+          <div><span>\u0E27\u0E34\u0E0A\u0E32\u0E15\u0E48\u0E2D\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C</span><strong>${f}</strong></div>
+          <div><span>\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32</span><strong>${p.onTimeRate===null?"\u2013":p.onTimeRate+"%"}</strong></div>
+        </div>
+      </article>
+    </div>`}function Ke(t,e){t.querySelectorAll("[data-notify]").forEach(s=>s.addEventListener("click",()=>e.actions.enableNotifications())),t.querySelectorAll("[data-confirm]").forEach(s=>s.addEventListener("click",async()=>{let n=s.dataset.confirm,a=e.data.schedules.find(r=>r.id===n);if(a){s.disabled=!0;try{await e.actions.confirmArrival({scheduleId:a.id,subject:a.subject,classAt:ae(b(e.now),a.start)})}catch(r){e.actions.fail(r),s.disabled=!1}}}))}var $t={};H($t,{bind:()=>Xe,render:()=>Je});var Ge=["\u0E2D\u0E32","\u0E08","\u0E2D","\u0E1E","\u0E1E\u0E24","\u0E28","\u0E2A"],oe=[1,2,3,4,5,6,0];function ze(t,e){let s=w(b(e));return t.some(n=>n.weekday===s)?s:1}function Je({data:t,state:e,now:s}){let{schedules:n}=t,a=e.scheduleDay??ze(n,s);e.scheduleDay=a;let r=Math.round(n.reduce((c,d)=>c+ut(d.end)-ut(d.start),0)/6)/10,o=`
+    <section class="page-head">
+      <div>
+        <h1>\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19</h1>
+        <p class="muted">${n.length} \u0E27\u0E34\u0E0A\u0E32\u0E15\u0E48\u0E2D\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C \xB7 \u0E23\u0E27\u0E21 ${r} \u0E0A\u0E31\u0E48\u0E27\u0E42\u0E21\u0E07</p>
+      </div>
+      <button class="btn" data-add>${v.plus} \u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32</button>
+    </section>`;if(!n.length)return o+_("\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E27\u0E34\u0E0A\u0E32\u0E43\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07",'\u0E01\u0E14\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32 \u0E2B\u0E23\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E43\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E1C\u0E39\u0E49\u0E0A\u0E48\u0E27\u0E22 \u0E40\u0E0A\u0E48\u0E19 "\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32 \u0E01\u0E32\u0E23\u0E15\u0E25\u0E32\u0E14 \u0E27\u0E31\u0E19\u0E08\u0E31\u0E19\u0E17\u0E23\u0E4C 13:00-16:00"','<button class="btn" data-add>\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E41\u0E23\u0E01</button>');let i=oe.map(c=>{let d=N(n,c).length;return`<button class="day-tab ${c===a?"active":""}" data-day="${c}">${Ge[c]}<small>${d}</small></button>`}).join(""),l=oe.map(c=>{let d=N(n,c),p=d.length?d.map(f=>`
+      <div class="class-card">
+        <div class="class-time">${u(f.start)}\u2013${u(f.end)}</div>
+        <div class="class-subject">${u(f.subject)}</div>
+        <div class="class-room">${f.location?`\u0E2B\u0E49\u0E2D\u0E07 ${u(f.location)}`:"\u0E44\u0E21\u0E48\u0E23\u0E30\u0E1A\u0E38\u0E2B\u0E49\u0E2D\u0E07"}</div>
+        <div class="class-actions">
+          <button class="link" data-edit="${u(f.id)}" aria-label="\u0E41\u0E01\u0E49\u0E44\u0E02 ${u(f.subject)}" title="\u0E41\u0E01\u0E49\u0E44\u0E02">${v.edit}<span class="lbl">\u0E41\u0E01\u0E49\u0E44\u0E02</span></button>
+          <button class="link danger" data-del="${u(f.id)}" aria-label="\u0E25\u0E1A ${u(f.subject)}" title="\u0E25\u0E1A">${v.trash}<span class="lbl">\u0E25\u0E1A</span></button>
+        </div>
+      </div>`).join(""):'<p class="muted small empty-day">\u0E44\u0E21\u0E48\u0E21\u0E35\u0E27\u0E34\u0E0A\u0E32</p>';return`
+      <section class="day-col ${c===a?"active":""}" data-col="${c}">
+        <header><h3>${D[c]}</h3><span class="muted small">${d.length} \u0E27\u0E34\u0E0A\u0E32</span></header>
+        ${p}
+      </section>`}).join("");return o+`
+    <div class="day-tabs" role="tablist">${i}</div>
+    <div class="week-board">${l}</div>`}function Ve(t,e){let s=t??{weekday:e,start:"08:00",end:"10:00",subject:"",location:""},n=[1,2,3,4,5,6,0].map(a=>`<option value="${a}" ${a===s.weekday?"selected":""}>${D[a]}</option>`).join("");return`
+    <h2>${t?"\u0E41\u0E01\u0E49\u0E44\u0E02\u0E27\u0E34\u0E0A\u0E32":"\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32"}</h2>
+    <form class="form" data-form>
+      <label>\u0E0A\u0E37\u0E48\u0E2D\u0E27\u0E34\u0E0A\u0E32<input name="subject" required maxlength="100" value="${u(s.subject)}" placeholder="\u0E40\u0E0A\u0E48\u0E19 \u0E01\u0E32\u0E23\u0E15\u0E25\u0E32\u0E14\u0E40\u0E1A\u0E37\u0E49\u0E2D\u0E07\u0E15\u0E49\u0E19"></label>
+      <label>\u0E27\u0E31\u0E19<select name="weekday">${n}</select></label>
+      <div class="form-row">
+        <label>\u0E40\u0E27\u0E25\u0E32\u0E40\u0E23\u0E34\u0E48\u0E21<input name="start" type="time" required value="${u(s.start)}"></label>
+        <label>\u0E40\u0E27\u0E25\u0E32\u0E08\u0E1A<input name="end" type="time" required value="${u(s.end)}"></label>
+      </div>
+      <label>\u0E2B\u0E49\u0E2D\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19 (\u0E44\u0E21\u0E48\u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A)<input name="location" maxlength="100" value="${u(s.location??"")}" placeholder="\u0E40\u0E0A\u0E48\u0E19 301"></label>
+      <p class="form-error" data-error role="alert"></p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" data-close>\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01</button>
+        <button type="submit" class="btn">\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01</button>
+      </div>
+    </form>`}function Xe(t,e){t.querySelectorAll("[data-day]").forEach(n=>n.addEventListener("click",()=>{e.state.scheduleDay=Number(n.dataset.day),e.rerender()}));let s=n=>{z(Ve(n,e.state.scheduleDay??1),(a,r)=>{let o=a.querySelector("[data-form]"),i=a.querySelector("[data-error]");o.addEventListener("submit",async l=>{l.preventDefault();let c=new FormData(o),d={subject:c.get("subject"),weekday:Number(c.get("weekday")),start:c.get("start"),end:c.get("end"),location:c.get("location")};try{await e.actions.saveClass(d,n?.id??null),r()}catch(p){i.textContent=L(p)}})})};t.querySelectorAll("[data-add]").forEach(n=>n.addEventListener("click",()=>s(null))),t.querySelectorAll("[data-edit]").forEach(n=>n.addEventListener("click",()=>{let a=e.data.schedules.find(r=>r.id===n.dataset.edit);a&&s(a)})),t.querySelectorAll("[data-del]").forEach(n=>n.addEventListener("click",()=>{let a=e.data.schedules.find(r=>r.id===n.dataset.del);a&&z(`
+      <h2>\u0E25\u0E1A\u0E27\u0E34\u0E0A\u0E32\u0E19\u0E35\u0E49?</h2>
+      <p>${u(a.subject)} ${u(a.start)}\u2013${u(a.end)} \u0E08\u0E30\u0E16\u0E39\u0E01\u0E25\u0E1A\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E15\u0E32\u0E23\u0E32\u0E07 \u0E01\u0E32\u0E23\u0E01\u0E23\u0E30\u0E17\u0E33\u0E19\u0E35\u0E49\u0E22\u0E49\u0E2D\u0E19\u0E01\u0E25\u0E31\u0E1A\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" data-close>\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01</button>
+        <button class="btn btn-danger" data-confirm-delete>\u0E25\u0E1A\u0E27\u0E34\u0E0A\u0E32</button>
+      </div>`,(r,o)=>{r.querySelector("[data-confirm-delete]").addEventListener("click",async()=>{try{await e.actions.deleteClass(a.id),o()}catch(i){e.actions.fail(i)}})})}))}var St={};H(St,{bind:()=>ts,render:()=>Qe});var ce=[["shower","\u0E2D\u0E32\u0E1A\u0E19\u0E49\u0E33","\u0E43\u0E0A\u0E49\u0E40\u0E27\u0E25\u0E32\u0E2D\u0E32\u0E1A\u0E19\u0E49\u0E33\u0E1B\u0E23\u0E30\u0E21\u0E32\u0E13"],["dress","\u0E41\u0E15\u0E48\u0E07\u0E15\u0E31\u0E27","\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E40\u0E2A\u0E37\u0E49\u0E2D\u0E1C\u0E49\u0E32\u0E41\u0E25\u0E30\u0E41\u0E15\u0E48\u0E07\u0E15\u0E31\u0E27"],["breakfast","\u0E2D\u0E32\u0E2B\u0E32\u0E23\u0E40\u0E0A\u0E49\u0E32","\u0E01\u0E34\u0E19\u0E02\u0E49\u0E32\u0E27\u0E40\u0E0A\u0E49\u0E32\u0E2B\u0E23\u0E37\u0E2D\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E14\u0E37\u0E48\u0E21"],["travel","\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07\u0E16\u0E36\u0E07\u0E21\u0E2B\u0E32\u0E27\u0E34\u0E17\u0E22\u0E32\u0E25\u0E31\u0E22","\u0E23\u0E27\u0E21\u0E40\u0E27\u0E25\u0E32\u0E23\u0E2D\u0E23\u0E16\u0E41\u0E25\u0E30\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07"],["buffer","\u0E40\u0E1C\u0E37\u0E48\u0E2D\u0E40\u0E27\u0E25\u0E32\u0E16\u0E36\u0E07\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E23\u0E35\u0E22\u0E19","\u0E40\u0E1C\u0E37\u0E48\u0E2D\u0E44\u0E27\u0E49\u0E43\u0E2B\u0E49\u0E16\u0E36\u0E07\u0E01\u0E48\u0E2D\u0E19\u0E40\u0E23\u0E34\u0E48\u0E21\u0E40\u0E23\u0E35\u0E22\u0E19"]];function ie(t){let e={};for(let[n]of ce)e[n]=Number(t.querySelector(`[name="${n}"]`).value||0);let s=t.querySelector('[name="preferredWake"]').value;return e.preferredWake=s||null,e}function Ze(t,e,s){let n=t.wake;return`<ol class="timeline">${[["\u0E15\u0E37\u0E48\u0E19\u0E19\u0E2D\u0E19",n,""],["\u0E2D\u0E32\u0E1A\u0E19\u0E49\u0E33",n,`${e.shower} \u0E19\u0E32\u0E17\u0E35`],["\u0E41\u0E15\u0E48\u0E07\u0E15\u0E31\u0E27",vt(n,e.shower),`${e.dress} \u0E19\u0E32\u0E17\u0E35`],["\u0E2D\u0E32\u0E2B\u0E32\u0E23\u0E40\u0E0A\u0E49\u0E32",vt(n,e.shower+e.dress),`${e.breakfast} \u0E19\u0E32\u0E17\u0E35`],["\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19",t.leave,""],["\u0E16\u0E36\u0E07\u0E21\u0E2B\u0E32\u0E27\u0E34\u0E17\u0E22\u0E32\u0E25\u0E31\u0E22",t.arrive,`${e.travel} \u0E19\u0E32\u0E17\u0E35 \u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07`],["\u0E40\u0E23\u0E34\u0E48\u0E21\u0E40\u0E23\u0E35\u0E22\u0E19",s.start,""]].map(([r,o,i])=>`
+    <li><time>${o}</time><div><strong>${r}</strong>${i?`<span class="muted small"> \xB7 ${u(i)}</span>`:""}</div></li>`).join("")}</ol>`}function le(t,e,s){if(!e)return _("\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19\u0E43\u0E2B\u0E49\u0E04\u0E33\u0E19\u0E27\u0E13","\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E43\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19\u0E01\u0E48\u0E2D\u0E19 \u0E41\u0E25\u0E49\u0E27\u0E41\u0E1C\u0E19\u0E40\u0E27\u0E25\u0E32\u0E08\u0E30\u0E1B\u0E23\u0E32\u0E01\u0E0F\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48");let n=R(t,e.dateStr,e.schedule.start);if(!n)return'<p class="notice">\u0E04\u0E48\u0E32\u0E17\u0E35\u0E48\u0E01\u0E23\u0E2D\u0E01\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07 \u0E15\u0E23\u0E27\u0E08\u0E2A\u0E2D\u0E1A\u0E15\u0E31\u0E27\u0E40\u0E25\u0E02\u0E2D\u0E35\u0E01\u0E04\u0E23\u0E31\u0E49\u0E07</p>';let a=e.dateStr===b(s)?"\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49":k(e.dateStr);return`
+    <p class="muted">\u0E41\u0E1C\u0E19\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A <strong>${u(e.schedule.subject)}</strong> ${a} \u0E40\u0E27\u0E25\u0E32 ${u(e.schedule.start)}</p>
+    ${Ze(n,t,{start:e.schedule.start})}
+    ${n.warnings.map(r=>`<p class="notice">${u(dt[r]??r)}</p>`).join("")}`}function Qe({data:t,now:e}){let s=t.routine??{shower:20,dress:15,breakfast:15,travel:30,buffer:10,preferredWake:null},n=A(t.schedules,e);return`
+    <section class="page-head">
+      <div><h1>\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23\u0E15\u0E2D\u0E19\u0E40\u0E0A\u0E49\u0E32</h1><p class="muted">\u0E15\u0E31\u0E49\u0E07\u0E40\u0E27\u0E25\u0E32\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13 \u0E41\u0E25\u0E49\u0E27 LYRA \u0E08\u0E30\u0E04\u0E33\u0E19\u0E27\u0E13\u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E41\u0E25\u0E30\u0E40\u0E27\u0E25\u0E32\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19\u0E43\u0E2B\u0E49</p></div>
+    </section>
+    <div class="routine-layout">
+      <form class="card routine-form" data-routine>
+        <div class="card-head"><h3>\u0E40\u0E27\u0E25\u0E32\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13</h3></div>
+        ${ce.map(([r,o,i])=>`
+    <label class="stepper-field">
+      <span>${o}<small>${i}</small></span>
+      <div class="stepper">
+        <button type="button" data-step="-5" data-for="${r}" aria-label="\u0E25\u0E14 5 \u0E19\u0E32\u0E17\u0E35">\u2212</button>
+        <input name="${r}" type="number" inputmode="numeric" min="0" max="600" step="1" value="${s[r]}">
+        <button type="button" data-step="5" data-for="${r}" aria-label="\u0E40\u0E1E\u0E34\u0E48\u0E21 5 \u0E19\u0E32\u0E17\u0E35">+</button>
+        <em>\u0E19\u0E32\u0E17\u0E35</em>
+      </div>
+    </label>`).join("")}
+        <label class="stepper-field">
+          <span>\u0E40\u0E27\u0E25\u0E32\u0E15\u0E37\u0E48\u0E19\u0E17\u0E35\u0E48\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23 (\u0E44\u0E21\u0E48\u0E1A\u0E31\u0E07\u0E04\u0E31\u0E1A)<small>\u0E16\u0E49\u0E32\u0E15\u0E31\u0E49\u0E07\u0E44\u0E27\u0E49 \u0E08\u0E30\u0E43\u0E0A\u0E49\u0E40\u0E27\u0E25\u0E32\u0E17\u0E35\u0E48\u0E40\u0E23\u0E47\u0E27\u0E01\u0E27\u0E48\u0E32\u0E17\u0E35\u0E48\u0E08\u0E33\u0E40\u0E1B\u0E47\u0E19\u0E44\u0E14\u0E49\u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19</small></span>
+          <input name="preferredWake" type="time" value="${u(s.preferredWake??"")}">
+        </label>
+        <p class="form-error" data-error role="alert"></p>
+        <div class="form-actions"><button type="submit" class="btn">\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23</button></div>
+      </form>
+      <section class="card routine-preview" data-preview>${le(s,n,e)}</section>
+    </div>`}function ts(t,e){let s=t.querySelector("[data-routine]"),n=t.querySelector("[data-preview]"),a=t.querySelector("[data-error]"),r=()=>{n.innerHTML=le(ie(s),A(e.data.schedules,e.now),e.now)};s.addEventListener("input",r),s.querySelectorAll("[data-step]").forEach(o=>o.addEventListener("click",()=>{let i=s.querySelector(`[name="${o.dataset.for}"]`);i.value=Math.max(0,Math.min(600,Number(i.value||0)+Number(o.dataset.step))),r()})),s.addEventListener("submit",async o=>{o.preventDefault(),a.textContent="";try{await e.actions.saveRoutine(ie(s))}catch(i){a.textContent=L(i)}})}var kt={};H(kt,{bind:()=>as,render:()=>ss});var es=["\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E35\u0E40\u0E23\u0E35\u0E22\u0E19\u0E2D\u0E30\u0E44\u0E23\u0E1A\u0E49\u0E32\u0E07","\u0E04\u0E27\u0E23\u0E15\u0E37\u0E48\u0E19\u0E01\u0E35\u0E48\u0E42\u0E21\u0E07","\u0E04\u0E27\u0E23\u0E2D\u0E2D\u0E01\u0E08\u0E32\u0E01\u0E1A\u0E49\u0E32\u0E19\u0E01\u0E35\u0E48\u0E42\u0E21\u0E07","\u0E15\u0E32\u0E23\u0E32\u0E07\u0E17\u0E31\u0E49\u0E07\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C","\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19","\u0E0A\u0E48\u0E27\u0E22\u0E2D\u0E30\u0E44\u0E23\u0E44\u0E14\u0E49\u0E1A\u0E49\u0E32\u0E07"];function ss({state:t}){let s=(t.messages.length?t.messages:[{role:"bot",text:`\u0E2A\u0E27\u0E31\u0E2A\u0E14\u0E35\u0E04\u0E48\u0E30 \u0E09\u0E31\u0E19\u0E04\u0E37\u0E2D\u0E44\u0E25\u0E23\u0E48\u0E32 \u0E1C\u0E39\u0E49\u0E0A\u0E48\u0E27\u0E22\u0E2A\u0E48\u0E27\u0E19\u0E15\u0E31\u0E27\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13
+\u0E16\u0E32\u0E21\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19 \u0E40\u0E27\u0E25\u0E32\u0E40\u0E15\u0E23\u0E35\u0E22\u0E21\u0E15\u0E31\u0E27 \u0E2B\u0E23\u0E37\u0E2D\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E44\u0E14\u0E49\u0E40\u0E25\u0E22\u0E04\u0E48\u0E30`}]).map(a=>`
+    <div class="bubble ${a.role}"><p>${u(a.text)}</p></div>`).join(""),n=es.map(a=>`<button class="chip-btn" data-chip="${u(a)}">${u(a)}</button>`).join("");return`
+    <section class="page-head">
+      <div><h1>\u0E1C\u0E39\u0E49\u0E0A\u0E48\u0E27\u0E22 LYRA</h1>
+      <p class="muted">\u0E17\u0E33\u0E07\u0E32\u0E19\u0E14\u0E49\u0E27\u0E22\u0E01\u0E0E\u0E17\u0E35\u0E48\u0E01\u0E33\u0E2B\u0E19\u0E14\u0E44\u0E27\u0E49\u0E25\u0E48\u0E27\u0E07\u0E2B\u0E19\u0E49\u0E32 \u0E44\u0E21\u0E48\u0E43\u0E0A\u0E48 AI \u0E41\u0E25\u0E30\u0E08\u0E30\u0E44\u0E21\u0E48\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E08\u0E32\u0E01\u0E04\u0E38\u0E13</p></div>
+    </section>
+    <section class="card chat">
+      <div class="chat-log" data-log>${s}</div>
+      <div class="chips">${n}</div>
+      <form class="chat-input" data-chat>
+        <input name="text" autocomplete="off" placeholder="\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E04\u0E33\u0E16\u0E32\u0E21\u0E2B\u0E23\u0E37\u0E2D\u0E04\u0E33\u0E2A\u0E31\u0E48\u0E07 \u0E40\u0E0A\u0E48\u0E19 \u0E04\u0E27\u0E23\u0E15\u0E37\u0E48\u0E19\u0E01\u0E35\u0E48\u0E42\u0E21\u0E07" aria-label="\u0E02\u0E49\u0E2D\u0E04\u0E27\u0E32\u0E21\u0E16\u0E36\u0E07\u0E1C\u0E39\u0E49\u0E0A\u0E48\u0E27\u0E22">
+        <button class="btn" type="submit" aria-label="\u0E2A\u0E48\u0E07">${v.send}</button>
+      </form>
+    </section>`}function as(t,e){let s=t.querySelector("[data-log]");s.scrollTop=s.scrollHeight;let n=t.querySelector("[data-chat]");n.addEventListener("submit",a=>{a.preventDefault();let r=n.text.value.trim();r&&e.actions.ask(r)}),t.querySelectorAll("[data-chip]").forEach(a=>a.addEventListener("click",()=>e.actions.ask(a.dataset.chip)))}var At={};H(At,{bind:()=>rs,render:()=>ns});function ns({data:t}){let{schedules:e,attendance:s}=t,n=B(s),a=Ft(e),r=Math.max(1,...a.perSubject.map(p=>p.hours)),o=`<section class="page-head"><div><h1>\u0E2A\u0E16\u0E34\u0E15\u0E34\u0E41\u0E25\u0E30\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19</h1>
+    <p class="muted">\u0E04\u0E33\u0E19\u0E27\u0E13\u0E08\u0E32\u0E01\u0E01\u0E32\u0E23\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E01\u0E32\u0E23\u0E21\u0E32\u0E16\u0E36\u0E07\u0E17\u0E35\u0E48\u0E04\u0E38\u0E13\u0E01\u0E14\u0E40\u0E2D\u0E07 \u0E41\u0E25\u0E30\u0E08\u0E32\u0E01\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19\u0E17\u0E35\u0E48\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E44\u0E27\u0E49</p></div></section>`,i=`
+    <div class="kpis">
+      <div class="card kpi"><span>\u0E2D\u0E31\u0E15\u0E23\u0E32\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32</span><strong>${n.onTimeRate===null?"\u2013":n.onTimeRate+"%"}</strong></div>
+      <div class="card kpi"><span>\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32</span><strong>${n.onTime}</strong></div>
+      <div class="card kpi"><span>\u0E21\u0E32\u0E2A\u0E32\u0E22</span><strong>${n.late}</strong></div>
+      <div class="card kpi"><span>\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19</span><strong>${n.notConfirmed}</strong></div>
+    </div>`;if(!n.total&&!e.length)return o+_("\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E2A\u0E16\u0E34\u0E15\u0E34",'\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19\u0E41\u0E25\u0E30\u0E01\u0E14 "\u0E16\u0E36\u0E07\u0E41\u0E25\u0E49\u0E27" \u0E40\u0E21\u0E37\u0E48\u0E2D\u0E16\u0E36\u0E07\u0E2B\u0E49\u0E2D\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19 \u0E2A\u0E16\u0E34\u0E15\u0E34\u0E08\u0E30\u0E1B\u0E23\u0E32\u0E01\u0E0F\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48');let l=n.bySubject.length?n.bySubject.map(p=>{let f=p.total?Math.round(p.onTime/p.total*100):0;return`<div class="bar-row">
+      <div class="bar-label"><strong>${u(p.subject)}</strong><span class="muted small">${p.onTime}/${p.total} \u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32</span></div>
+      <div class="bar"><span style="width:${f}%"></span></div>
+      <em>${f}%</em></div>`}).join(""):'<p class="muted">\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19</p>',c=a.perSubject.map(p=>`
+    <div class="bar-row">
+      <div class="bar-label"><strong>${u(p.subject)}</strong><span class="muted small">${p.hours} \u0E0A\u0E21./\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C</span></div>
+      <div class="bar alt"><span style="width:${Math.round(p.hours/r*100)}%"></span></div>
+      <em></em></div>`).join(""),d=s.slice(0,12).map(p=>`
+    <li class="row">
+      <div class="row-time">${u(p.classAt.slice(11,16))}</div>
+      <div class="row-main"><strong>${u(p.subject)}</strong>
+        <span class="muted small">${u(k(p.classAt.slice(0,10)))}</span></div>
+      <div class="row-end">${pt(p.status)}</div>
+    </li>`).join("");return o+i+`
+    <div class="progress-grid">
+      <section class="card">
+        <div class="card-head"><h3>\u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32\u0E41\u0E22\u0E01\u0E15\u0E32\u0E21\u0E27\u0E34\u0E0A\u0E32</h3></div>
+        ${l}
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>\u0E20\u0E32\u0E23\u0E30\u0E40\u0E23\u0E35\u0E22\u0E19\u0E15\u0E48\u0E2D\u0E2A\u0E31\u0E1B\u0E14\u0E32\u0E2B\u0E4C</h3><span class="muted small">\u0E23\u0E27\u0E21 ${a.totalHours} \u0E0A\u0E21.</span></div>
+        ${c||'<p class="muted">\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19</p>'}
+        <p class="footnote">\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E40\u0E27\u0E25\u0E32\u0E2D\u0E48\u0E32\u0E19\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D \u0E2A\u0E48\u0E27\u0E19\u0E19\u0E35\u0E49\u0E41\u0E2A\u0E14\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E40\u0E27\u0E25\u0E32\u0E43\u0E19\u0E04\u0E32\u0E1A\u0E40\u0E23\u0E35\u0E22\u0E19</p>
+      </section>
+      <section class="card history">
+        <div class="card-head"><h3>\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14</h3></div>
+        ${d?`<ul class="list">${d}</ul>`:'<p class="muted">\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34</p>'}
+      </section>
+    </div>`}function rs(){}var V=[{id:"dashboard",label:"\u0E2B\u0E19\u0E49\u0E32\u0E2B\u0E25\u0E31\u0E01",view:wt},{id:"schedule",label:"\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19",view:$t},{id:"routine",label:"\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23",view:St},{id:"assistant",label:"\u0E1C\u0E39\u0E49\u0E0A\u0E48\u0E27\u0E22",view:kt},{id:"progress",label:"\u0E2A\u0E16\u0E34\u0E15\u0E34",view:At}],os={demo:"lyra-demo",mine:"lyra-local"},de="lyra-dataset",is={on_time:"\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E32\u0E23\u0E21\u0E32\u0E16\u0E36\u0E07\u0E41\u0E25\u0E49\u0E27 \xB7 \u0E15\u0E23\u0E07\u0E40\u0E27\u0E25\u0E32",late:"\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E32\u0E23\u0E21\u0E32\u0E16\u0E36\u0E07\u0E41\u0E25\u0E49\u0E27 \xB7 \u0E21\u0E32\u0E2A\u0E32\u0E22",not_confirmed:"\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E41\u0E25\u0E49\u0E27"},cs={addClass:"\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E40\u0E23\u0E35\u0E22\u0E1A\u0E23\u0E49\u0E2D\u0E22\u0E41\u0E25\u0E49\u0E27\u0E04\u0E48\u0E30",setTravel:"\u0E1B\u0E23\u0E31\u0E1A\u0E40\u0E27\u0E25\u0E32\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E1A\u0E23\u0E49\u0E2D\u0E22\u0E41\u0E25\u0E49\u0E27\u0E04\u0E48\u0E30"},mt={get(t){try{return globalThis.localStorage.getItem(t)}catch{return null}},set(t,e){try{globalThis.localStorage.setItem(t,e)}catch{}}},pe={get:()=>mt.get(de),set:t=>mt.set(de,t)},xt={},m={dataset:pe.get()==="mine"?"mine":"demo",memoryFallback:!1,alerts:[],data:null,now:new Date,messages:[],pending:null,scheduleDay:null};async function X(t){if(!xt[t]){let e;try{e=await jt(globalThis.indexedDB,os[t])}catch(s){console.warn("IndexedDB unavailable, using temporary memory storage:",s),e=Ut(),m.memoryFallback=!0}xt[t]={adapter:e,repo:qt(e,{now:()=>new Date})}}return xt[t]}async function ls(){let{adapter:t,repo:e}=await X("demo");(await t.readAll()).settings===null&&await e.importBackup(JSON.stringify(yt()))}async function ds(){m.now=new Date,m.dataset==="demo"&&await ls();let{repo:t}=await X(m.dataset),[e,s,n,a]=await Promise.all([t.listSchedules(),t.getRoutine(),t.getSettings(),t.listAttendance()]);m.data={schedules:e,routine:s,settings:n,attendance:a}}async function x(){await ds(),q()}async function J(){return(await X(m.dataset)).repo}async function us(t){let e=await J();if(t.kind==="addClass")await e.saveSchedule(t.value);else if(t.kind==="setTravel"){let s=m.data.routine;await e.saveRoutine({...s,travel:t.value})}}var ps=0;function ms(t){let e=m.dataset==="demo",{title:s,body:n}=Vt(t),a={id:++ps,title:s,body:(e?"[\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07] ":"")+n};if(m.alerts=[a,...m.alerts].slice(0,5),me(),setTimeout(()=>M.dismissAlert(a.id),3e4),typeof Notification<"u"&&Notification.permission==="granted")try{new Notification(s,{body:a.body})}catch{}}function me(){let t=document.getElementById("alerts");t.innerHTML=m.alerts.map(e=>`
+    <div class="alert" role="alert">
+      <div><strong>${u(e.title)}</strong><p>${u(e.body)}</p></div>
+      <button class="alert-close" data-dismiss="${e.id}" aria-label="\u0E1B\u0E34\u0E14\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19">\xD7</button>
+    </div>`).join("")}var fs=Xt({notify:ms,load:()=>{try{return JSON.parse(mt.get("lyra-fired")||"[]")}catch{return[]}},save:t=>mt.set("lyra-fired",JSON.stringify(t))});function ue(){m.data&&fs.tick(m.data.schedules,new Date)}var M={fail(t){$(L(t))},async enableNotifications(){if(typeof Notification>"u"){$("\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A \u0E43\u0E0A\u0E49\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E43\u0E19\u0E41\u0E2D\u0E1B\u0E41\u0E17\u0E19");return}let t=await Notification.requestPermission();$(t==="granted"?"\u0E40\u0E1B\u0E34\u0E14\u0E01\u0E32\u0E23\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E23\u0E30\u0E1A\u0E1A\u0E41\u0E25\u0E49\u0E27":"\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A\u0E2D\u0E19\u0E38\u0E0D\u0E32\u0E15\u0E43\u0E2B\u0E49\u0E41\u0E08\u0E49\u0E07\u0E40\u0E15\u0E37\u0E2D\u0E19"),q()},dismissAlert(t){m.alerts=m.alerts.filter(e=>e.id!==Number(t)),me()},async saveClass(t,e){await(await J()).saveSchedule(t,e),m.scheduleDay=t.weekday,$(e?"\u0E41\u0E01\u0E49\u0E44\u0E02\u0E27\u0E34\u0E0A\u0E32\u0E41\u0E25\u0E49\u0E27":"\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E41\u0E25\u0E49\u0E27"),await x()},async deleteClass(t){await(await J()).deleteSchedule(t),$("\u0E25\u0E1A\u0E27\u0E34\u0E0A\u0E32\u0E41\u0E25\u0E49\u0E27"),await x()},async saveRoutine(t){await(await J()).saveRoutine(t),$("\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23\u0E41\u0E25\u0E49\u0E27"),await x()},async confirmArrival({scheduleId:t,subject:e,classAt:s}){let n=await J(),a=new Date().toISOString(),r=Pt(s,a);await n.addAttendance({scheduleId:t,subject:e,classAt:s,confirmedAt:a,status:r}),$(is[r]),await x()},async ask(t){m.messages.push({role:"user",text:t});let e=Jt(t,{now:new Date,schedules:m.data.schedules,routine:m.data.routine,attendance:m.data.attendance,pending:m.pending});if(m.pending=null,e.type==="apply")try{await us(e.action),m.messages.push({role:"bot",text:cs[e.action.kind]})}catch(s){m.messages.push({role:"bot",text:`\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01: ${L(s)}`})}else e.type==="confirm"?(m.pending=e.action,m.messages.push({role:"bot",text:e.text})):m.messages.push({role:"bot",text:e.text});m.messages=m.messages.slice(-40),await x()},async setDataset(t){m.dataset=t,pe.set(t),m.messages=[],m.pending=null,await x(),$(t==="demo"?"\u0E01\u0E33\u0E25\u0E31\u0E07\u0E14\u0E39\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07":"\u0E01\u0E33\u0E25\u0E31\u0E07\u0E43\u0E0A\u0E49\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13")},async restoreDemo(){let{repo:t}=await X("demo");await t.importBackup(JSON.stringify(yt())),$("\u0E04\u0E37\u0E19\u0E04\u0E48\u0E32\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E41\u0E25\u0E49\u0E27"),m.dataset==="demo"&&await x()},clearMine(){z(`
+      <h2>\u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E09\u0E31\u0E19\u0E17\u0E31\u0E49\u0E07\u0E2B\u0E21\u0E14?</h2>
+      <p>\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19 \u0E01\u0E34\u0E08\u0E27\u0E31\u0E15\u0E23 \u0E41\u0E25\u0E30\u0E1B\u0E23\u0E30\u0E27\u0E31\u0E15\u0E34\u0E01\u0E32\u0E23\u0E40\u0E02\u0E49\u0E32\u0E40\u0E23\u0E35\u0E22\u0E19\u0E43\u0E19\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49\u0E08\u0E30\u0E16\u0E39\u0E01\u0E25\u0E1A \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E08\u0E30\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E23\u0E31\u0E1A\u0E1C\u0E25\u0E01\u0E23\u0E30\u0E17\u0E1A</p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" data-close>\u0E22\u0E01\u0E40\u0E25\u0E34\u0E01</button>
+        <button class="btn btn-danger" data-go>\u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25</button>
+      </div>`,(t,e)=>{t.querySelector("[data-go]").addEventListener("click",async()=>{let{repo:s}=await X("mine");await s.resetAll(),e(),$("\u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13\u0E41\u0E25\u0E49\u0E27"),m.dataset==="mine"&&await x()})})}};function fe(){let t=location.hash.replace(/^#\/?/,"")||"dashboard";return V.some(e=>e.id===t)?t:"dashboard"}function hs(t){let e=V.map(o=>`
+    <a href="#/${o.id}" class="${o.id===t?"active":""}" ${o.id===t?'aria-current="page"':""}>
+      ${v[o.id]}<span>${o.label}</span></a>`).join(""),s=`
+    <div class="seg" role="group" aria-label="\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E0A\u0E38\u0E14\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25">
+      <button class="${m.dataset==="demo"?"on":""}" data-set="demo">\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07</button>
+      <button class="${m.dataset==="mine"?"on":""}" data-set="mine">\u0E02\u0E2D\u0E07\u0E09\u0E31\u0E19</button>
+    </div>`;document.getElementById("sidebar").innerHTML=`
+    <div class="brand"><div class="logo">L</div><div><strong>LYRA</strong><small>\u0E1C\u0E39\u0E49\u0E0A\u0E48\u0E27\u0E22\u0E2A\u0E48\u0E27\u0E19\u0E15\u0E31\u0E27</small></div></div>
+    <nav class="side-nav">${e}</nav>
+    <div class="side-data">${s}</div>
+    <div class="side-foot">\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E40\u0E01\u0E47\u0E1A\u0E43\u0E19\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49\u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19</div>`,document.getElementById("tabbar").innerHTML=V.map(o=>`
+    <a href="#/${o.id}" class="${o.id===t?"active":""}">${v[o.id]}<span>${o.label}</span></a>`).join("");let n=V.find(o=>o.id===t).label;document.getElementById("topbar").innerHTML=`
+    <div class="topbar-title"><span class="brand-mini">LYRA</span><h2>${u(n)}</h2></div>
+    ${s}`;let a=document.getElementById("banner"),r=m.memoryFallback?'<div class="banner warn"><span>\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C\u0E19\u0E35\u0E49\u0E44\u0E21\u0E48\u0E2D\u0E19\u0E38\u0E0D\u0E32\u0E15\u0E43\u0E2B\u0E49\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E16\u0E32\u0E27\u0E23 \u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E30\u0E2B\u0E32\u0E22\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E1B\u0E34\u0E14\u0E2B\u0E19\u0E49\u0E32\u0E19\u0E35\u0E49 \u0E25\u0E2D\u0E07\u0E40\u0E1B\u0E34\u0E14\u0E14\u0E49\u0E27\u0E22 Safari \u0E08\u0E32\u0E01\u0E25\u0E34\u0E07\u0E01\u0E4C\u0E40\u0E27\u0E47\u0E1A\u0E41\u0E17\u0E19\u0E01\u0E32\u0E23\u0E40\u0E1B\u0E34\u0E14\u0E44\u0E1F\u0E25\u0E4C\u0E42\u0E14\u0E22\u0E15\u0E23\u0E07</span></div>':"";m.dataset==="demo"?a.innerHTML=r+`
+      <div class="banner demo">
+        <div><span class="demo-tag">\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07</span>
+        <span>\u0E01\u0E33\u0E25\u0E31\u0E07\u0E14\u0E39\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E23\u0E35\u0E22\u0E19\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07 \u0E44\u0E21\u0E48\u0E43\u0E0A\u0E48\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E08\u0E23\u0E34\u0E07\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13 \u0E01\u0E32\u0E23\u0E41\u0E01\u0E49\u0E44\u0E02\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48\u0E44\u0E21\u0E48\u0E01\u0E23\u0E30\u0E17\u0E1A\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13</span></div>
+        <div class="banner-actions">
+          <button class="btn btn-sm" data-set="mine">\u0E40\u0E23\u0E34\u0E48\u0E21\u0E43\u0E0A\u0E49\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E09\u0E31\u0E19</button>
+          <button class="btn btn-sm btn-ghost" data-shell="restore">\u0E04\u0E37\u0E19\u0E04\u0E48\u0E32\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07</button>
+        </div>
+      </div>`:m.data.schedules.length?a.innerHTML=r+`
+      <div class="banner mine">
+        <span>\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13 \u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E44\u0E27\u0E49\u0E43\u0E19\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49\u0E40\u0E17\u0E48\u0E32\u0E19\u0E31\u0E49\u0E19</span>
+        <div class="banner-actions"><button class="btn btn-sm btn-ghost" data-set="demo">\u0E14\u0E39\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07</button>
+          <button class="btn btn-sm btn-ghost danger" data-shell="clear">\u0E25\u0E49\u0E32\u0E07\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E09\u0E31\u0E19</button></div>
+      </div>`:a.innerHTML=r+`
+      <div class="banner mine">
+        <span>\u0E22\u0E31\u0E07\u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E02\u0E2D\u0E07\u0E04\u0E38\u0E13 \u0E40\u0E23\u0E34\u0E48\u0E21\u0E14\u0E49\u0E27\u0E22\u0E01\u0E32\u0E23\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32\u0E41\u0E23\u0E01</span>
+        <div class="banner-actions"><a class="btn btn-sm" href="#/schedule">\u0E40\u0E1E\u0E34\u0E48\u0E21\u0E27\u0E34\u0E0A\u0E32</a>
+          <button class="btn btn-sm btn-ghost" data-set="demo">\u0E14\u0E39\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07</button></div>
+      </div>`}function q(){if(!m.data)return;let t=fe(),e=V.find(a=>a.id===t);hs(t);let s={state:m,data:m.data,now:m.now,actions:M,rerender:q},n=document.getElementById("main");n.innerHTML=e.view.render(s),e.view.bind?.(n,s)}document.getElementById("app").addEventListener("click",async t=>{let e=t.target.closest('a[href^="#/"]');if(e){t.preventDefault(),location.hash=e.getAttribute("href"),q();return}let s=t.target.closest("[data-dismiss]");if(s)return M.dismissAlert(s.dataset.dismiss);let n=t.target.closest("[data-set],[data-shell]");if(n){if(n.dataset.set)return M.setDataset(n.dataset.set).catch(M.fail);if(n.dataset.shell==="restore")return M.restoreDemo().catch(M.fail);if(n.dataset.shell==="clear")return M.clearMine()}});window.addEventListener("hashchange",()=>q());async function bs(){try{await x()}catch(t){console.error(t),document.getElementById("main").innerHTML=`
+      <div class="card error"><h3>\u0E40\u0E1B\u0E34\u0E14\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E43\u0E19\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49</h3>
+      <p>\u0E40\u0E1A\u0E23\u0E32\u0E27\u0E4C\u0E40\u0E0B\u0E2D\u0E23\u0E4C\u0E19\u0E35\u0E49\u0E2D\u0E32\u0E08\u0E44\u0E21\u0E48\u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A IndexedDB \u0E2B\u0E23\u0E37\u0E2D\u0E01\u0E32\u0E23\u0E08\u0E31\u0E14\u0E40\u0E01\u0E47\u0E1A\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E16\u0E39\u0E01\u0E1B\u0E34\u0E14\u0E44\u0E27\u0E49 (${u(t.message)})</p></div>`;return}location.hash||history.replaceState(null,"","#/dashboard"),ue(),setInterval(ue,15e3),setInterval(()=>{te()||["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName)||["assistant","routine","schedule"].includes(fe())||(m.now=new Date,q())},6e4)}bs();})();
+
+</script>
+</body>
+</html>
